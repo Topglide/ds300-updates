@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "926597494530",
+    "project_id": "cncreport-aec57",
+    "storage_bucket": "cncreport-aec57.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:926597494530:android:2ccb2421ea3f0a1321f41b",
+        "android_client_info": {
+          "package_name": "com.example.cncreport"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyC80_tSmhHk8npCWP5E4CjAfz8f1222hxY"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
