@@ -43,26 +43,22 @@ jobs:
             echo "Error: KEYSTORE_BASE64 secret is empty"
             exit 1
           fi
-          echo "$KEYSTORE_BASE64" | base64 -d > app/release-keystore.jks
-          ls -lh app/release-keystore.jks
+          echo "$KEYSTORE_BASE64" | base64 -d > "${{ github.workspace }}/release-keystore"
+          ls -lh "${{ github.workspace }}/release-keystore"
 
       - name: Build Release APK
         env:
-          ANDROID_KEYSTORE_PATH: app/release-keystore.jks
+          ANDROID_KEYSTORE_PATH: ${{ github.workspace }}/release-keystore
           KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
           KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
           KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
         run: |
           chmod +x ./gradlew
-          ./gradlew assembleRelease \
-            -Pandroid.injected.signing.store.file=app/release-keystore.jks \
-            -Pandroid.injected.signing.store.password="$KEYSTORE_PASSWORD" \
-            -Pandroid.injected.signing.key.alias="$KEY_ALIAS" \
-            -Pandroid.injected.signing.key.password="$KEY_PASSWORD"
+          ./gradlew assembleRelease
 
       - name: Clean up release keystore
         if: always()
-        run: rm -f app/release-keystore.jks
+        run: rm -f "${{ github.workspace }}/release-keystore"
 
       - name: Prepare APK artifact
         id: apk
