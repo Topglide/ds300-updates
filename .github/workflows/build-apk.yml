@@ -7,9 +7,9 @@ on:
   workflow_dispatch:
     inputs:
       tag_name:
-        description: 'Тег релиза (например, v1.0.2)'
+        description: 'Тег релиза (например, v1.5)'
         required: true
-        default: 'v1.0.2'
+        default: 'v1.5'
       release_notes:
         description: 'Описание изменений'
         required: false
@@ -45,7 +45,7 @@ jobs:
 
       - name: Build Release APK
         env:
-          KEYSTORE_FILE: release-keystore.jks
+          ANDROID_KEYSTORE_PATH: app/release-keystore.jks
           KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
           KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
           KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
@@ -59,11 +59,12 @@ jobs:
 
           if [ -f "app/release-keystore.jks" ] && [ -n "$KEYSTORE_PASSWORD" ]; then
             $GRADLE_CMD assembleRelease \
-              -Pandroid.injected.signing.store.file=release-keystore.jks \
+              -Pandroid.injected.signing.store.file=app/release-keystore.jks \
               -Pandroid.injected.signing.store.password="$KEYSTORE_PASSWORD" \
               -Pandroid.injected.signing.key.alias="$KEY_ALIAS" \
               -Pandroid.injected.signing.key.password="$KEY_PASSWORD"
           else
+            echo "Warning: release keystore or password not provided; building unsigned release APK"
             $GRADLE_CMD assembleRelease
           fi
 
@@ -71,6 +72,10 @@ jobs:
         id: apk
         run: |
           APK_PATH=$(find app/build/outputs/apk/release -name "*.apk" | head -n 1)
+          if [ -z "$APK_PATH" ]; then
+            echo "APK not found in app/build/outputs/apk/release"
+            exit 1
+          fi
           echo "Found APK: $APK_PATH"
           cp "$APK_PATH" app-release.apk
           echo "apk_path=app-release.apk" >> "$GITHUB_OUTPUT"
