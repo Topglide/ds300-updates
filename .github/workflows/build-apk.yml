@@ -54,21 +54,26 @@ jobs:
           KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
         run: |
           chmod +x ./gradlew
-          ./gradlew assembleRelease
+          ./gradlew assembleRelease \
+            -Pandroid.injected.signing.store.file="${{ github.workspace }}/release-keystore" \
+            -Pandroid.injected.signing.store.password="$KEYSTORE_PASSWORD" \
+            -Pandroid.injected.signing.key.alias="$KEY_ALIAS" \
+            -Pandroid.injected.signing.key.password="$KEY_PASSWORD"
 
       - name: Clean up release keystore
         if: always()
         run: rm -f "${{ github.workspace }}/release-keystore"
 
-      - name: Prepare APK artifact
+      - name: Prepare and verify APK artifact
         id: apk
         run: |
-          APK_PATH=$(find app/build/outputs/apk/release -name "*.apk" | head -n 1)
+          ls -la app/build/outputs/apk/release/
+          APK_PATH=$(find app/build/outputs/apk/release -name "*.apk" ! -name "*unsigned*" | head -n 1)
           if [ -z "$APK_PATH" ]; then
-            echo "APK not found in app/build/outputs/apk/release"
+            echo "Error: Signed APK not found! Only unsigned APK was built."
             exit 1
           fi
-          echo "Found APK: $APK_PATH"
+          echo "Found signed APK: $APK_PATH"
           cp "$APK_PATH" app-release.apk
           echo "apk_path=app-release.apk" >> "$GITHUB_OUTPUT"
 
