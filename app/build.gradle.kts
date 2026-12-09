@@ -12,8 +12,8 @@ android {
         applicationId = "com.example.cncreport"
         minSdk = 26
         targetSdk = 36
-        versionCode = 10
-        versionName = "1.4"
+        versionCode = 7
+        versionName = "1.6"
     }
 
     buildFeatures {
