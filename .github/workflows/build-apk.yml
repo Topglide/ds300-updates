@@ -7,9 +7,9 @@ on:
   workflow_dispatch:
     inputs:
       tag_name:
-        description: 'Тег релиза (например, v1.5)'
+        description: 'Тег релиза (например, v1.6)'
         required: true
-        default: 'v1.5'
+        default: 'v1.6'
       release_notes:
         description: 'Описание изменений'
         required: false
@@ -61,7 +61,7 @@ jobs:
             -Pandroid.injected.signing.key.password="$KEY_PASSWORD"
 
       - name: Clean up release keystore
-        if: always()
+        if: ${{ always() }}
         run: rm -f "${{ github.workspace }}/release-keystore"
 
       - name: Prepare and verify APK artifact
@@ -103,3 +103,116 @@ jobs:
           files: ${{ steps.apk.outputs.apk_path }}
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Update Firestore app_config/update
+        env:
+          FIREBASE_SERVICE_ACCOUNT_JSON: ${{ secrets.FIREBASE_SERVICE_ACCOUNT_JSON }}
+          TAG_NAME: ${{ steps.meta.outputs.tag }}
+          RELEASE_NOTES: ${{ steps.meta.outputs.notes }}
+          APK_ASSET_NAME: ${{ steps.apk.outputs.apk_path }}
+          REPO_FULL_NAME: ${{ github.repository }}
+        run: |
+          python3 - <<'EOF'
+          import base64
+          import json
+          import os
+          import re
+          import subprocess
+          import tempfile
+          import time
+          import urllib.parse
+          import urllib.request
+
+          sa_raw = os.environ["FIREBASE_SERVICE_ACCOUNT_JSON"]
+          if not sa_raw.strip():
+              raise RuntimeError("FIREBASE_SERVICE_ACCOUNT_JSON secret is empty")
+          sa = json.loads(sa_raw)
+
+          with open("app/build.gradle.kts", "r", encoding="utf-8") as f:
+              gradle_text = f.read()
+
+          m_code = re.search(r"versionCode\s*=\s*(\d+)", gradle_text)
+          m_name = re.search(r'versionName\s*=\s*"([^"]+)"', gradle_text)
+          if not m_code:
+              raise RuntimeError("versionCode not found in app/build.gradle.kts")
+
+          version_code = int(m_code.group(1))
+          tag = os.environ["TAG_NAME"].strip()
+          version_name = m_name.group(1).strip() if m_name else tag.lstrip("v")
+          notes = os.environ["RELEASE_NOTES"].strip()
+          asset_name = os.environ["APK_ASSET_NAME"].strip()
+          repo = os.environ["REPO_FULL_NAME"].strip()
+          apk_url = f"https://github.com/{repo}/releases/download/{tag}/{asset_name}"
+
+          def b64url(data: bytes) -> str:
+              return base64.urlsafe_b64encode(data).rstrip(b"=").decode("ascii")
+
+          now = int(time.time())
+          header = b64url(json.dumps({"alg": "RS256", "typ": "JWT"}, separators=(",", ":")).encode("utf-8"))
+          payload = b64url(json.dumps({
+              "iss": sa["client_email"],
+              "scope": "https://www.googleapis.com/auth/datastore",
+              "aud": sa["token_uri"],
+              "iat": now,
+              "exp": now + 3600
+          }, separators=(",", ":")).encode("utf-8"))
+          signing_input = f"{header}.{payload}".encode("ascii")
+
+          with tempfile.NamedTemporaryFile("w", delete=False) as key_file:
+              key_file.write(sa["private_key"])
+              key_path = key_file.name
+
+          try:
+              sig = subprocess.check_output(
+                  ["openssl", "dgst", "-sha256", "-sign", key_path],
+                  input=signing_input
+              )
+          finally:
+              os.remove(key_path)
+
+          jwt_token = f"{header}.{payload}.{b64url(sig)}"
+          token_req = urllib.request.Request(
+              sa["token_uri"],
+              data=urllib.parse.urlencode({
+                  "grant_type": "urn:ietf:params:oauth:grant-type:jwt-bearer",
+                  "assertion": jwt_token
+              }).encode("utf-8"),
+              headers={"Content-Type": "application/x-www-form-urlencoded"},
+              method="POST"
+          )
+          with urllib.request.urlopen(token_req) as resp:
+              access_token = json.loads(resp.read().decode("utf-8"))["access_token"]
+
+          project_id = sa["project_id"]
+          doc_url = (
+              f"https://firestore.googleapis.com/v1/projects/{project_id}"
+              f"/databases/(default)/documents/app_config/update"
+              f"?updateMask.fieldPaths=latestVersionCode"
+              f"&updateMask.fieldPaths=latestVersionName"
+              f"&updateMask.fieldPaths=apkUrl"
+              f"&updateMask.fieldPaths=releaseNotes"
+          )
+          body = json.dumps({
+              "fields": {
+                  "latestVersionCode": {"integerValue": str(version_code)},
+                  "latestVersionName": {"stringValue": version_name},
+                  "apkUrl": {"stringValue": apk_url},
+                  "releaseNotes": {"stringValue": notes}
+              }
+          }).encode("utf-8")
+
+          patch_req = urllib.request.Request(
+              doc_url,
+              data=body,
+              headers={
+                  "Authorization": f"Bearer {access_token}",
+                  "Content-Type": "application/json"
+              },
+              method="PATCH"
+          )
+          with urllib.request.urlopen(patch_req) as resp:
+              print("Firestore updated:", resp.status)
+              print("latestVersionCode:", version_code)
+              print("latestVersionName:", version_name)
+              print("apkUrl:", apk_url)
+          EOF
