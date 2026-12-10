@@ -7,13 +7,6 @@ import androidx.activity.SystemBarStyle
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.compose.animation.AnimatedContent
-import androidx.compose.animation.core.FastOutSlowInEasing
-import androidx.compose.animation.core.LinearEasing
-import androidx.compose.animation.core.RepeatMode
-import androidx.compose.animation.core.animateFloat
-import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.animation.core.infiniteRepeatable
-import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -21,24 +14,18 @@ import androidx.compose.animation.scaleIn
 import androidx.compose.animation.scaleOut
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.BorderStroke
-import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
-import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
-import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
@@ -46,22 +33,10 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.Chat
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Build
-import androidx.compose.material.icons.filled.Calculate
-import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Edit
-import androidx.compose.material.icons.filled.Home
-import androidx.compose.material.icons.filled.Inventory2
-import androidx.compose.material.icons.filled.ListAlt
-import androidx.compose.material.icons.filled.Lock
-import androidx.compose.material.icons.filled.LockOpen
-import androidx.compose.material.icons.filled.MoreTime
-import androidx.compose.material.icons.filled.Schedule
-import androidx.compose.material.icons.filled.Search
-import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
@@ -70,19 +45,13 @@ import androidx.compose.material3.FilterChip
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
-import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.NavigationBar
-import androidx.compose.material3.NavigationBarItem
-import androidx.compose.material3.NavigationBarItemDefaults
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.material3.TopAppBar
-import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
@@ -97,13 +66,8 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.StrokeCap
-import androidx.compose.ui.graphics.drawscope.Stroke
-import androidx.compose.ui.graphics.drawscope.rotate
 import androidx.compose.ui.platform.LocalClipboardManager
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.AnnotatedString
@@ -114,8 +78,6 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import androidx.compose.ui.window.Dialog
-import androidx.compose.ui.window.DialogProperties
 import com.google.firebase.auth.FirebaseAuth
 import kotlinx.coroutines.launch
 import java.text.SimpleDateFormat
@@ -130,15 +92,6 @@ private const val BRIGADIER_PASSWORD = "412590"
 private const val REPAIR_ITEM_NAME = "Ремонт оборудования"
 private const val DOWNTIME_ITEM_NAME = "Простой оборудования"
 private const val DEFAULT_SHIFT_HOURS_STR = "11.25"
-
-private enum class DashboardNavTab(val index: Int, val label: String) {
-    HOME(0, "Главная"),
-    BASE(1, "База"),
-    SHIFTS(2, "Смены"),
-    BONUS(3, "Премия"),
-    OVERTIME(4, "Подраб."),
-    SETTINGS(5, "Настройки")
-}
 
 private fun sanitizeDecimalInput(raw: String): String {
     val builder = StringBuilder()
@@ -178,35 +131,13 @@ private fun formatHoursMinutes(totalMinutes: Double): String {
     }
 }
 
-private fun formatMonthTitleFromKey(monthKey: String): String {
-    return try {
-        val parsed = SimpleDateFormat("yyyy-MM", Locale.US).parse(monthKey)
-        if (parsed != null) {
-            SimpleDateFormat("LLLL yyyy", Locale("ru")).format(parsed)
-                .replaceFirstChar { it.uppercase() }
-        } else {
-            monthKey
-        }
-    } catch (_: Exception) {
-        monthKey
-    }
-}
-
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         val initialTheme = AppThemePreset.load(applicationContext)
         enableEdgeToEdge(
-            statusBarStyle = if (initialTheme.isLight) {
-                SystemBarStyle.light(android.graphics.Color.TRANSPARENT, android.graphics.Color.TRANSPARENT)
-            } else {
-                SystemBarStyle.dark(android.graphics.Color.TRANSPARENT)
-            },
-            navigationBarStyle = if (initialTheme.isLight) {
-                SystemBarStyle.light(android.graphics.Color.TRANSPARENT, android.graphics.Color.TRANSPARENT)
-            } else {
-                SystemBarStyle.dark(android.graphics.Color.TRANSPARENT)
-            }
+            statusBarStyle = SystemBarStyle.dark(android.graphics.Color.TRANSPARENT),
+            navigationBarStyle = SystemBarStyle.dark(android.graphics.Color.TRANSPARENT)
         )
         setContent {
             var currentTheme by remember { mutableStateOf(initialTheme) }
@@ -283,10 +214,13 @@ fun CncReportApp(
     val defaultDateLabel = remember {
         SimpleDateFormat("dd.MM", Locale.US).format(Date())
     }
+    val headerDateFullLabel = remember {
+        SimpleDateFormat("d MMMM, EE", Locale("ru")).format(Date())
+    }
 
     val appTitle by remember(authEpoch) {
-        repository.observeAppTitle("DS 300")
-    }.collectAsState(initial = "DS 300")
+        repository.observeAppTitle("DS300")
+    }.collectAsState(initial = "DS300")
 
     val savedParts by remember(authEpoch) {
         repository.observeAllParts()
@@ -312,18 +246,14 @@ fun CncReportApp(
         calculateBrigadeDashboard(monthEntries, monthlyPlanHours)
     }
 
-    val totalRepairMinutesMonth = remember(monthEntries) {
-        monthEntries.sumOf { extractRepairMinutesFromEntry(it) }
-    }
-    val totalDowntimeMinutesMonth = remember(monthEntries) {
-        monthEntries.sumOf { extractDowntimeMinutesFromEntry(it) }
-    }
-    val totalStoppageMinutesMonth = remember(monthEntries) {
-        monthEntries.sumOf { extractStoppageMinutesFromEntry(it) }
+    val totalResetupHoursMonth = remember(monthEntries) {
+        monthEntries.sumOf { it.totalSetupMin } / 60.0
     }
 
     var showWelcomeOrb by rememberSaveable { mutableStateOf(true) }
-    var selectedNavTab by rememberSaveable { mutableIntStateOf(DashboardNavTab.HOME.index) }
+    var selectedBottomTab by rememberSaveable { mutableIntStateOf(0) }
+    var showSettingsScreen by rememberSaveable { mutableStateOf(false) }
+    var showFullShiftsScreen by rememberSaveable { mutableStateOf(false) }
 
     var isBrigadierMode by rememberSaveable { mutableStateOf(false) }
     var showPinDialog by remember { mutableStateOf(false) }
@@ -334,14 +264,11 @@ fun CncReportApp(
     var showEditTitleDialog by remember { mutableStateOf(false) }
     var titleDraft by remember { mutableStateOf("") }
 
-    var brigadierTab by rememberSaveable { mutableIntStateOf(0) }
+    var isQuickEntryOpen by rememberSaveable { mutableStateOf(false) }
     var linkFilter by rememberSaveable { mutableStateOf<Int?>(null) }
     var dateFilter by rememberSaveable { mutableStateOf("") }
     var showFilterBar by rememberSaveable { mutableStateOf(false) }
     var sortDescending by rememberSaveable { mutableStateOf(true) }
-    var showAllHistory by rememberSaveable { mutableStateOf(false) }
-    var showStoppageBreakdown by rememberSaveable { mutableStateOf(false) }
-    var inspectedLinkStats by remember { mutableStateOf<Int?>(null) }
     var inspectedShiftEntry by remember { mutableStateOf<ShiftEntry?>(null) }
     var showCatalogViewerDialog by remember { mutableStateOf(false) }
     var showBonusCalcDialog by remember { mutableStateOf(false) }
@@ -389,280 +316,190 @@ fun CncReportApp(
         showPlanDialog = true
     }
 
+    val corvetteScreenBg = remember {
+        Brush.verticalGradient(
+            listOf(
+                CorvettePalette.DeepBgTop,
+                CorvettePalette.DeepBgBottom
+            )
+        )
+    }
+
     AnimatedContent(
         targetState = showWelcomeOrb,
         transitionSpec = {
-            (fadeIn(animationSpec = tween(550)) + scaleIn(initialScale = 0.94f, animationSpec = tween(550)))
-                .togetherWith(fadeOut(animationSpec = tween(400)) + scaleOut(targetScale = 1.06f, animationSpec = tween(400)))
+            (fadeIn(animationSpec = tween(420)) + scaleIn(initialScale = 0.95f, animationSpec = tween(420)))
+                .togetherWith(fadeOut(animationSpec = tween(320)) + scaleOut(targetScale = 1.04f, animationSpec = tween(320)))
         },
         label = "welcome_transition"
     ) { isOrbScreen ->
         if (isOrbScreen) {
-            GlowingPlanOrbScreen(
-                theme = currentTheme,
-                appTitle = appTitle,
+            CorvetteGlowingPlanOrbScreen(
+                appTitle = if (appTitle.isBlank()) "DS300" else appTitle,
                 monthTitle = currentMonthTitle,
                 planPercent = dashboard.monthPlanPercent,
                 normHours = dashboard.totalNormHours,
                 planHours = dashboard.monthlyPlanHours,
                 onOrbClick = {
                     linkFilter = null
-                    selectedNavTab = DashboardNavTab.HOME.index
+                    showSettingsScreen = false
+                    showFullShiftsScreen = false
+                    selectedBottomTab = 0
                     showWelcomeOrb = false
                 }
             )
         } else {
-            val activeTab = DashboardNavTab.entries.firstOrNull { it.index == selectedNavTab } ?: DashboardNavTab.HOME
-            val headerTitle = appTitle.ifBlank { "DS 300" }
-            val bottomNavTabs = listOf(
-                DashboardNavTab.HOME,
-                DashboardNavTab.BASE,
-                DashboardNavTab.SHIFTS,
-                DashboardNavTab.BONUS,
-                DashboardNavTab.OVERTIME
-            )
+            val headerTitle = if (appTitle.isBlank()) "DS300" else appTitle
 
             Scaffold(
-                containerColor = Color.Transparent,
+                containerColor = CorvettePalette.DeepBgBottom,
                 topBar = {
-                    TopAppBar(
-                        modifier = Modifier.fillMaxWidth(),
-                        title = {
-                            Row(verticalAlignment = Alignment.CenterVertically) {
-                                Text(
-                                    text = headerTitle,
-                                    color = currentTheme.mintAccent,
-                                    fontSize = 18.sp,
-                                    fontWeight = FontWeight.ExtraBold,
-                                    maxLines = 1,
-                                    softWrap = false,
-                                    overflow = TextOverflow.Ellipsis,
-                                    modifier = Modifier.clickable { showWelcomeOrb = true }
-                                )
-                                if (isBrigadierMode) {
-                                    Spacer(Modifier.width(6.dp))
-                                    IconButton(
-                                        onClick = {
-                                            titleDraft = headerTitle
-                                            showEditTitleDialog = true
-                                        },
-                                        modifier = Modifier.size(28.dp)
-                                    ) {
-                                        Icon(
-                                            imageVector = Icons.Default.Edit,
-                                            contentDescription = "Изменить название",
-                                            tint = currentTheme.peachAccent,
-                                            modifier = Modifier.size(16.dp)
-                                        )
-                                    }
-                                }
+                    CorvetteTopHeader(
+                        title = headerTitle,
+                        subtitle = "Цех ЧПУ",
+                        partsCount = savedParts.size,
+                        isBrigadierUnlocked = isBrigadierMode,
+                        onSettingsClick = {
+                            showSettingsScreen = !showSettingsScreen
+                            showFullShiftsScreen = false
+                            isQuickEntryOpen = false
+                        },
+                        onPartsCatalogClick = {
+                            showCatalogViewerDialog = true
+                        },
+                        onTitleLongOrClick = {
+                            if (isBrigadierMode) {
+                                titleDraft = headerTitle
+                                showEditTitleDialog = true
+                            } else {
+                                showWelcomeOrb = true
                             }
                         },
-                        colors = TopAppBarDefaults.topAppBarColors(
-                            containerColor = currentTheme.topBarBg
-                        ),
-                        actions = {
-                            Box(
-                                contentAlignment = Alignment.Center
-                            ) {
-                                Surface(
-                                    onClick = { showBrigadeChatDialog = true },
-                                    shape = RoundedCornerShape(10.dp),
-                                    color = if (showBrigadeChatDialog) {
-                                        currentTheme.mintTintBg
-                                    } else {
-                                        currentTheme.cardSurface
-                                    },
-                                    border = BorderStroke(
-                                        1.dp,
-                                        if (showBrigadeChatDialog || openCommentsCount > 0) {
-                                            currentTheme.peachAccent
-                                        } else {
-                                            currentTheme.dividerColor
-                                        }
-                                    ),
-                                    modifier = Modifier
-                                        .padding(end = 6.dp)
-                                        .width(48.dp)
-                                        .height(40.dp)
-                                ) {
-                                    Box(contentAlignment = Alignment.Center) {
-                                        Icon(
-                                            imageVector = Icons.AutoMirrored.Filled.Chat,
-                                            contentDescription = "Комментарии бригады",
-                                            tint = when {
-                                                showBrigadeChatDialog -> currentTheme.mintAccent
-                                                openCommentsCount > 0 -> currentTheme.peachAccent
-                                                else -> currentTheme.textSecondary
-                                            },
-                                            modifier = Modifier.size(21.dp)
-                                        )
-                                    }
+                        onBrigadierClick = {
+                            if (isBrigadierMode) {
+                                repository.signOut()
+                                scope.launch {
+                                    repository.ensureAnonymousSignIn()
+                                    authEpoch++
                                 }
-                                if (openCommentsCount > 0) {
-                                    Surface(
-                                        shape = CircleShape,
-                                        color = currentTheme.peachAccent,
-                                        modifier = Modifier
-                                            .align(Alignment.TopEnd)
-                                            .padding(top = 1.dp, end = 4.dp)
-                                    ) {
-                                        Text(
-                                            text = if (openCommentsCount > 9) "9+" else openCommentsCount.toString(),
-                                            color = currentTheme.topBarBg,
-                                            fontSize = 9.sp,
-                                            fontWeight = FontWeight.ExtraBold,
-                                            modifier = Modifier.padding(horizontal = 4.dp, vertical = 1.dp)
-                                        )
-                                    }
-                                }
-                            }
-
-                            IconButton(
-                                onClick = { selectedNavTab = DashboardNavTab.SETTINGS.index },
-                                modifier = Modifier
-                                    .padding(end = 4.dp)
-                                    .size(38.dp)
-                            ) {
-                                Icon(
-                                    imageVector = Icons.Default.Settings,
-                                    contentDescription = "Настройки",
-                                    tint = if (activeTab == DashboardNavTab.SETTINGS) {
-                                        currentTheme.mintAccent
-                                    } else {
-                                        currentTheme.textSecondary
-                                    },
-                                    modifier = Modifier.size(20.dp)
-                                )
-                            }
-
-                            Surface(
-                                onClick = {
-                                    if (isBrigadierMode) {
-                                        repository.signOut()
-                                        scope.launch {
-                                            repository.ensureAnonymousSignIn()
-                                            authEpoch++
-                                        }
-                                        isBrigadierSignedIn = false
-                                        isBrigadierMode = false
-                                        brigadierTab = 0
-                                        currentShiftRows = emptyList()
-                                        Toast.makeText(context, "Выход из режима бригадира", Toast.LENGTH_SHORT).show()
-                                    } else {
-                                        pinInput = ""
-                                        pinError = false
-                                        showPinDialog = true
-                                    }
-                                },
-                                shape = RoundedCornerShape(10.dp),
-                                color = if (isBrigadierMode) currentTheme.mintTintBg else currentTheme.cardSurface,
-                                border = BorderStroke(
-                                    1.dp,
-                                    if (isBrigadierMode) currentTheme.mintAccent else currentTheme.mintBorder
-                                ),
-                                modifier = Modifier
-                                    .padding(end = 12.dp)
-                                    .size(38.dp)
-                            ) {
-                                Box(contentAlignment = Alignment.Center) {
-                                    Icon(
-                                        imageVector = if (isBrigadierMode) Icons.Default.LockOpen else Icons.Default.Lock,
-                                        contentDescription = "Доступ",
-                                        tint = if (isBrigadierMode) currentTheme.mintAccent else currentTheme.textSecondary,
-                                        modifier = Modifier.size(18.dp)
-                                    )
-                                }
+                                isBrigadierSignedIn = false
+                                isBrigadierMode = false
+                                isQuickEntryOpen = false
+                                currentShiftRows = emptyList()
+                                Toast.makeText(context, "Выход из режима бригадира", Toast.LENGTH_SHORT).show()
+                            } else {
+                                pinInput = ""
+                                pinError = false
+                                showPinDialog = true
                             }
                         }
                     )
                 },
                 bottomBar = {
-                    NavigationBar(
-                        containerColor = currentTheme.topBarBg,
-                        tonalElevation = 0.dp
-                    ) {
-                        bottomNavTabs.forEach { tab ->
-                            val selected = activeTab == tab ||
-                                    (tab == DashboardNavTab.BONUS && showBonusCalcDialog) ||
-                                    (tab == DashboardNavTab.OVERTIME && showOvertimeDialog)
-                            val icon = when (tab) {
-                                DashboardNavTab.HOME -> Icons.Default.Home
-                                DashboardNavTab.BASE -> Icons.Default.Inventory2
-                                DashboardNavTab.SHIFTS -> Icons.Default.ListAlt
-                                DashboardNavTab.BONUS -> Icons.Default.Calculate
-                                DashboardNavTab.OVERTIME -> Icons.Default.MoreTime
-                                DashboardNavTab.SETTINGS -> Icons.Default.Settings
-                            }
-                            NavigationBarItem(
-                                selected = selected,
-                                onClick = {
-                                    when (tab) {
-                                        DashboardNavTab.HOME -> {
-                                            selectedNavTab = DashboardNavTab.HOME.index
-                                            brigadierTab = 0
-                                        }
-                                        DashboardNavTab.BASE -> {
-                                            selectedNavTab = DashboardNavTab.BASE.index
-                                            showCatalogViewerDialog = true
-                                        }
-                                        DashboardNavTab.SHIFTS -> {
-                                            selectedNavTab = DashboardNavTab.SHIFTS.index
-                                            if (isBrigadierMode) {
-                                                brigadierTab = 0
-                                            }
-                                        }
-                                        DashboardNavTab.BONUS -> {
-                                            showBonusCalcDialog = true
-                                        }
-                                        DashboardNavTab.OVERTIME -> {
-                                            returnToBonusOnOvertimeClose = false
-                                            showOvertimeDialog = true
-                                        }
-                                        DashboardNavTab.SETTINGS -> {
-                                            selectedNavTab = DashboardNavTab.SETTINGS.index
-                                        }
+                    CorvetteBottomNavigationBar(
+                        selectedTab = selectedBottomTab,
+                        unreadChatCount = openCommentsCount,
+                        onSelectTab = { index ->
+                            selectedBottomTab = index
+                            showSettingsScreen = false
+                            when (index) {
+                                0 -> {
+                                    showFullShiftsScreen = false
+                                    isQuickEntryOpen = false
+                                }
+                                1 -> {
+                                    showBonusCalcDialog = true
+                                }
+                                2 -> {
+                                    showBrigadeChatDialog = true
+                                }
+                                3 -> {
+                                    if (isBrigadierMode) {
+                                        showBrigadierMonthlyReportDialog = true
+                                    } else {
+                                        showFullShiftsScreen = true
                                     }
-                                },
-                                icon = {
-                                    Icon(
-                                        imageVector = icon,
-                                        contentDescription = tab.label,
-                                        modifier = Modifier.size(20.dp)
-                                    )
-                                },
-                                label = {
-                                    Text(
-                                        text = tab.label,
-                                        fontSize = 11.sp,
-                                        maxLines = 1,
-                                        softWrap = false,
-                                        overflow = TextOverflow.Ellipsis
-                                    )
-                                },
-                                colors = NavigationBarItemDefaults.colors(
-                                    selectedIconColor = currentTheme.mintAccent,
-                                    selectedTextColor = currentTheme.mintAccent,
-                                    unselectedIconColor = currentTheme.textSecondary,
-                                    unselectedTextColor = currentTheme.textSecondary,
-                                    indicatorColor = currentTheme.mintTintBg
-                                )
-                            )
+                                }
+                            }
                         }
-                    }
+                    )
                 }
             ) { padding ->
                 val mainScrollState = rememberScrollState()
                 Column(
                     modifier = Modifier
                         .fillMaxSize()
-                        .background(currentTheme.backgroundGradient)
+                        .background(corvetteScreenBg)
                         .padding(padding)
                         .verticalScroll(mainScrollState)
-                        .padding(horizontal = 16.dp, vertical = 10.dp),
-                    verticalArrangement = Arrangement.spacedBy(10.dp)
+                        .padding(horizontal = 16.dp, vertical = 6.dp),
+                    verticalArrangement = Arrangement.spacedBy(12.dp)
                 ) {
-                    if (activeTab == DashboardNavTab.SETTINGS) {
+                    if (showSettingsScreen) {
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Text(
+                                text = "Настройки и база деталей",
+                                color = CorvettePalette.TextPrimary,
+                                fontSize = 17.sp,
+                                fontWeight = FontWeight.Bold
+                            )
+                            TextButton(onClick = { showSettingsScreen = false }) {
+                                Text("Назад", color = CorvettePalette.ElectricBlueBright)
+                            }
+                        }
+
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.spacedBy(10.dp)
+                        ) {
+                            OutlinedButton(
+                                onClick = { showCatalogViewerDialog = true },
+                                border = BorderStroke(1.dp, CorvettePalette.ElectricBlueBright),
+                                colors = ButtonDefaults.outlinedButtonColors(
+                                    containerColor = CorvettePalette.CardBg,
+                                    contentColor = CorvettePalette.ElectricBlueBright
+                                ),
+                                shape = RoundedCornerShape(12.dp),
+                                modifier = Modifier.weight(1f)
+                            ) {
+                                Text("База деталей (${savedParts.size})", fontSize = 13.sp)
+                            }
+                            OutlinedButton(
+                                onClick = {
+                                    returnToBonusOnOvertimeClose = false
+                                    showOvertimeDialog = true
+                                },
+                                border = BorderStroke(1.dp, CorvettePalette.BorderSubtle),
+                                colors = ButtonDefaults.outlinedButtonColors(
+                                    containerColor = CorvettePalette.CardBg,
+                                    contentColor = CorvettePalette.TextPrimary
+                                ),
+                                shape = RoundedCornerShape(12.dp),
+                                modifier = Modifier.weight(1f)
+                            ) {
+                                Text("Подработки", fontSize = 13.sp)
+                            }
+                        }
+
+                        if (availableUpdate != null) {
+                            OutlinedButton(
+                                onClick = { latestConfigInfo?.let { availableUpdate = it } },
+                                border = BorderStroke(1.dp, CorvettePalette.AmberGold),
+                                colors = ButtonDefaults.outlinedButtonColors(
+                                    containerColor = CorvettePalette.AmberCardBg,
+                                    contentColor = CorvettePalette.AmberGoldLight
+                                ),
+                                shape = RoundedCornerShape(12.dp),
+                                modifier = Modifier.fillMaxWidth()
+                            ) {
+                                Text("Установить обновление ${availableUpdate?.latestVersionName.orEmpty()}")
+                            }
+                        }
+
                         SettingsSectionCard(
                             theme = currentTheme,
                             appTitle = headerTitle,
@@ -675,617 +512,586 @@ fun CncReportApp(
                             onEditPlan = { openPlanDialog() },
                             onPublishUpdate = { showPublishUpdateDialog = true }
                         )
-                    } else {
-                        if (activeTab == DashboardNavTab.HOME) {
-                            MonthlyPlanDashboardCard(
-                                theme = currentTheme,
-                                monthTitle = currentMonthTitle,
-                                monthPlanPercent = dashboard.monthPlanPercent,
-                                currentPacePercent = dashboard.currentPacePercent,
-                                totalShifts = dashboard.totalShifts,
-                                repairMinutes = totalRepairMinutesMonth,
-                                downtimeMinutes = totalDowntimeMinutesMonth,
-                                totalNormHours = dashboard.totalNormHours,
-                                monthlyPlanHours = dashboard.monthlyPlanHours,
-                                remainingPlanHours = dashboard.remainingPlanHours,
-                                isBrigadierMode = isBrigadierMode,
-                                onEditPlan = { openPlanDialog() }
+                    } else if (isQuickEntryOpen && isBrigadierMode) {
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Text(
+                                text = "Быстрый ввод смены",
+                                color = CorvettePalette.TextPrimary,
+                                fontSize = 18.sp,
+                                fontWeight = FontWeight.Bold
                             )
-
-                            LinksMonthlySummaryRow(
-                                theme = currentTheme,
-                                monthEntries = monthEntries,
-                                selectedLink = linkFilter,
-                                onLinkClick = { linkNum ->
-                                    linkFilter = if (linkFilter == linkNum) null else linkNum
-                                    inspectedLinkStats = linkNum
-                                }
-                            )
-
-                            StoppageSummaryRow(
-                                theme = currentTheme,
-                                repairMinutes = totalRepairMinutesMonth,
-                                downtimeMinutes = totalDowntimeMinutesMonth,
-                                totalMinutes = totalStoppageMinutesMonth,
-                                monthEntries = monthEntries,
-                                expanded = showStoppageBreakdown,
-                                onToggleExpand = { showStoppageBreakdown = !showStoppageBreakdown }
-                            )
-                        }
-
-                        if (isBrigadierMode) {
-                            Row(
-                                modifier = Modifier.fillMaxWidth(),
-                                horizontalArrangement = Arrangement.spacedBy(8.dp)
-                            ) {
-                                Surface(
-                                    onClick = { brigadierTab = 0 },
-                                    modifier = Modifier.weight(1f),
-                                    shape = RoundedCornerShape(14.dp),
-                                    color = if (brigadierTab == 0) currentTheme.mintAccent else currentTheme.cardSurface,
-                                    border = BorderStroke(1.dp, currentTheme.dividerColor)
-                                ) {
-                                    Text(
-                                        text = "Смены (${monthEntries.size})",
-                                        color = if (brigadierTab == 0) currentTheme.topBarBg else currentTheme.textPrimary,
-                                        fontWeight = FontWeight.Bold,
-                                        style = MaterialTheme.typography.labelMedium,
-                                        textAlign = TextAlign.Center,
-                                        maxLines = 1,
-                                        overflow = TextOverflow.Ellipsis,
-                                        modifier = Modifier.padding(vertical = 10.dp, horizontal = 4.dp)
-                                    )
-                                }
-                                Surface(
-                                    onClick = {
-                                        if (entryDateInput.isBlank()) entryDateInput = defaultDateLabel
-                                        brigadierTab = 1
-                                    },
-                                    modifier = Modifier.weight(1.15f),
-                                    shape = RoundedCornerShape(14.dp),
-                                    color = if (brigadierTab == 1) currentTheme.mintAccent else currentTheme.cardSurface,
-                                    border = BorderStroke(1.dp, currentTheme.dividerColor)
-                                ) {
-                                    Text(
-                                        text = "+ Смена (${currentShiftRows.size})",
-                                        color = if (brigadierTab == 1) currentTheme.topBarBg else currentTheme.textPrimary,
-                                        fontWeight = FontWeight.Bold,
-                                        style = MaterialTheme.typography.labelMedium,
-                                        textAlign = TextAlign.Center,
-                                        maxLines = 1,
-                                        overflow = TextOverflow.Ellipsis,
-                                        modifier = Modifier.padding(vertical = 10.dp, horizontal = 4.dp)
-                                    )
-                                }
-                                Surface(
-                                    onClick = { showBrigadierMonthlyReportDialog = true },
-                                    modifier = Modifier.weight(0.95f),
-                                    shape = RoundedCornerShape(14.dp),
-                                    color = currentTheme.peachTintBg,
-                                    border = BorderStroke(1.dp, currentTheme.peachAccent)
-                                ) {
-                                    Text(
-                                        text = "Отчёт",
-                                        color = currentTheme.peachAccent,
-                                        fontWeight = FontWeight.Bold,
-                                        style = MaterialTheme.typography.labelMedium,
-                                        textAlign = TextAlign.Center,
-                                        maxLines = 1,
-                                        overflow = TextOverflow.Ellipsis,
-                                        modifier = Modifier.padding(vertical = 10.dp, horizontal = 4.dp)
-                                    )
-                                }
+                            TextButton(onClick = { isQuickEntryOpen = false }) {
+                                Text("Закрыть", color = CorvettePalette.ElectricBlueBright)
                             }
                         }
 
-                        if (isBrigadierMode && brigadierTab == 1) {
-                            Row(
-                                modifier = Modifier.fillMaxWidth(),
-                                horizontalArrangement = Arrangement.spacedBy(10.dp)
-                            ) {
-                                StyledOutlineButton(
-                                    text = "База деталей (${savedParts.size})",
-                                    icon = Icons.Default.Add,
-                                    accentColor = currentTheme.mintAccent,
-                                    borderColor = currentTheme.dividerColor,
-                                    containerColor = currentTheme.mintTintBg,
-                                    onClick = { showPickPartDialog = true },
-                                    modifier = Modifier.weight(1f)
-                                )
-                                StyledOutlineButton(
-                                    text = "Новая деталь",
-                                    icon = Icons.Default.Add,
-                                    accentColor = currentTheme.peachAccent,
-                                    borderColor = currentTheme.dividerColor,
-                                    containerColor = currentTheme.peachTintBg,
-                                    onClick = { showNewPartDialog = true },
-                                    modifier = Modifier.weight(1f)
-                                )
-                            }
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.spacedBy(10.dp)
+                        ) {
+                            StyledOutlineButton(
+                                text = "База деталей (${savedParts.size})",
+                                icon = Icons.Default.Add,
+                                accentColor = CorvettePalette.ElectricBlueBright,
+                                borderColor = CorvettePalette.BorderSubtle,
+                                containerColor = CorvettePalette.CardBg,
+                                onClick = { showPickPartDialog = true },
+                                modifier = Modifier.weight(1f)
+                            )
+                            StyledOutlineButton(
+                                text = "Новая деталь",
+                                icon = Icons.Default.Add,
+                                accentColor = CorvettePalette.AmberGoldLight,
+                                borderColor = CorvettePalette.BorderSubtle,
+                                containerColor = CorvettePalette.CardBg,
+                                onClick = { showNewPartDialog = true },
+                                modifier = Modifier.weight(1f)
+                            )
+                        }
 
-                            Row(
-                                modifier = Modifier.fillMaxWidth(),
-                                horizontalArrangement = Arrangement.spacedBy(10.dp)
-                            ) {
-                                StyledOutlineButton(
-                                    text = "+ Ремонт (ч/м)",
-                                    icon = Icons.Default.Build,
-                                    accentColor = currentTheme.peachAccent,
-                                    borderColor = currentTheme.dividerColor,
-                                    containerColor = currentTheme.cardSurface,
-                                    onClick = {
-                                        if (entryDateInput.isBlank()) entryDateInput = defaultDateLabel
-                                        showRepairDialog = true
-                                    },
-                                    modifier = Modifier.weight(1f)
-                                )
-                                StyledOutlineButton(
-                                    text = "+ Простой (ч/м)",
-                                    icon = Icons.Default.Build,
-                                    accentColor = currentTheme.peachAccent,
-                                    borderColor = currentTheme.dividerColor,
-                                    containerColor = currentTheme.cardSurface,
-                                    onClick = {
-                                        if (entryDateInput.isBlank()) entryDateInput = defaultDateLabel
-                                        showDowntimeDialog = true
-                                    },
-                                    modifier = Modifier.weight(1f)
-                                )
-                            }
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.spacedBy(10.dp)
+                        ) {
+                            StyledOutlineButton(
+                                text = "+ Ремонт (ч/м)",
+                                icon = Icons.Default.Build,
+                                accentColor = CorvettePalette.AmberGold,
+                                borderColor = CorvettePalette.BorderSubtle,
+                                containerColor = CorvettePalette.CardBg,
+                                onClick = {
+                                    if (entryDateInput.isBlank()) entryDateInput = defaultDateLabel
+                                    showRepairDialog = true
+                                },
+                                modifier = Modifier.weight(1f)
+                            )
+                            StyledOutlineButton(
+                                text = "+ Простой (ч/м)",
+                                icon = Icons.Default.Build,
+                                accentColor = CorvettePalette.AmberGold,
+                                borderColor = CorvettePalette.BorderSubtle,
+                                containerColor = CorvettePalette.CardBg,
+                                onClick = {
+                                    if (entryDateInput.isBlank()) entryDateInput = defaultDateLabel
+                                    showDowntimeDialog = true
+                                },
+                                modifier = Modifier.weight(1f)
+                            )
+                        }
 
-                            Surface(
-                                modifier = Modifier.fillMaxWidth(),
-                                shape = RoundedCornerShape(14.dp),
-                                color = currentTheme.cardSurface,
-                                border = BorderStroke(1.dp, currentTheme.dividerColor)
+                        Surface(
+                            modifier = Modifier.fillMaxWidth(),
+                            shape = RoundedCornerShape(16.dp),
+                            color = CorvettePalette.CardBg,
+                            border = BorderStroke(1.dp, CorvettePalette.BorderSubtle)
+                        ) {
+                            Column(
+                                modifier = Modifier.padding(12.dp),
+                                verticalArrangement = Arrangement.spacedBy(8.dp)
                             ) {
-                                Column(
-                                    modifier = Modifier.padding(12.dp),
-                                    verticalArrangement = Arrangement.spacedBy(8.dp)
+                                Text(
+                                    text = "Звено и часы смены ($selectedLink звено):",
+                                    style = MaterialTheme.typography.labelMedium,
+                                    color = CorvettePalette.TextSecondary
+                                )
+                                Row(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    horizontalArrangement = Arrangement.spacedBy(6.dp)
                                 ) {
-                                    Text(
-                                        text = "Звено и часы смены ($selectedLink звено):",
-                                        style = MaterialTheme.typography.labelMedium,
-                                        color = currentTheme.textSecondary
-                                    )
-                                    Row(
-                                        modifier = Modifier.fillMaxWidth(),
-                                        horizontalArrangement = Arrangement.spacedBy(6.dp)
-                                    ) {
-                                        (1..4).forEach { link ->
-                                            FilterChip(
-                                                selected = selectedLink == link,
-                                                onClick = {
-                                                    selectedLink = link
-                                                    if (linkHoursInputs[link].isNullOrBlank()) {
-                                                        linkHoursInputs[link] = DEFAULT_SHIFT_HOURS_STR
-                                                    }
-                                                },
-                                                modifier = Modifier.weight(1f),
-                                                label = {
-                                                    Text(
-                                                        text = "$link зв",
-                                                        maxLines = 1,
-                                                        fontSize = 12.sp,
-                                                        textAlign = TextAlign.Center,
-                                                        modifier = Modifier.fillMaxWidth()
-                                                    )
+                                    (1..4).forEach { link ->
+                                        FilterChip(
+                                            selected = selectedLink == link,
+                                            onClick = {
+                                                selectedLink = link
+                                                if (linkHoursInputs[link].isNullOrBlank()) {
+                                                    linkHoursInputs[link] = DEFAULT_SHIFT_HOURS_STR
                                                 }
-                                            )
-                                        }
-                                    }
-
-                                    Row(
-                                        modifier = Modifier.fillMaxWidth(),
-                                        horizontalArrangement = Arrangement.spacedBy(8.dp)
-                                    ) {
-                                        OutlinedTextField(
-                                            value = entryDateInput,
-                                            onValueChange = { entryDateInput = it },
-                                            label = { Text("Дата (дд.мм)") },
-                                            placeholder = { Text(defaultDateLabel) },
-                                            singleLine = true,
-                                            shape = RoundedCornerShape(12.dp),
-                                            modifier = Modifier.weight(1f)
-                                        )
-                                        OutlinedTextField(
-                                            value = currentLinkHoursText,
-                                            onValueChange = { linkHoursInputs[selectedLink] = it },
-                                            label = { Text("Часы ($selectedLink зв)") },
-                                            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
-                                            singleLine = true,
-                                            shape = RoundedCornerShape(12.dp),
-                                            modifier = Modifier.weight(1f)
+                                            },
+                                            modifier = Modifier.weight(1f),
+                                            label = {
+                                                Text(
+                                                    text = "$link зв",
+                                                    maxLines = 1,
+                                                    fontSize = 12.sp,
+                                                    textAlign = TextAlign.Center,
+                                                    modifier = Modifier.fillMaxWidth()
+                                                )
+                                            }
                                         )
                                     }
                                 }
-                            }
 
-                            if (currentShiftRows.isEmpty()) {
-                                Surface(
+                                Row(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                                ) {
+                                    OutlinedTextField(
+                                        value = entryDateInput,
+                                        onValueChange = { entryDateInput = it },
+                                        label = { Text("Дата (дд.мм)") },
+                                        placeholder = { Text(defaultDateLabel) },
+                                        singleLine = true,
+                                        shape = RoundedCornerShape(12.dp),
+                                        modifier = Modifier.weight(1f)
+                                    )
+                                    OutlinedTextField(
+                                        value = currentLinkHoursText,
+                                        onValueChange = { linkHoursInputs[selectedLink] = it },
+                                        label = { Text("Часы ($selectedLink зв)") },
+                                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
+                                        singleLine = true,
+                                        shape = RoundedCornerShape(12.dp),
+                                        modifier = Modifier.weight(1f)
+                                    )
+                                }
+                            }
+                        }
+
+                        if (currentShiftRows.isEmpty()) {
+                            Surface(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .heightIn(min = 84.dp),
+                                shape = RoundedCornerShape(16.dp),
+                                color = CorvettePalette.CardBg,
+                                border = BorderStroke(1.dp, CorvettePalette.BorderSubtle)
+                            ) {
+                                Box(
                                     modifier = Modifier
                                         .fillMaxWidth()
-                                        .heightIn(min = 84.dp),
-                                    shape = RoundedCornerShape(14.dp),
-                                    color = currentTheme.cardSurface,
-                                    border = BorderStroke(1.dp, currentTheme.dividerColor)
+                                        .padding(12.dp),
+                                    contentAlignment = Alignment.Center
                                 ) {
-                                    Box(
-                                        modifier = Modifier
-                                            .fillMaxWidth()
-                                            .padding(12.dp),
-                                        contentAlignment = Alignment.Center
-                                    ) {
-                                        Text(
-                                            text = "Добавьте детали, ремонт или простой, затем нажмите «Записать смену»",
-                                            style = MaterialTheme.typography.bodySmall,
-                                            color = currentTheme.textSecondary,
-                                            textAlign = TextAlign.Center
-                                        )
-                                    }
+                                    Text(
+                                        text = "Добавьте детали, переналадку или событие, затем нажмите «Записать смену»",
+                                        style = MaterialTheme.typography.bodySmall,
+                                        color = CorvettePalette.TextSecondary,
+                                        textAlign = TextAlign.Center
+                                    )
                                 }
-                            } else {
-                                Column(
-                                    modifier = Modifier.fillMaxWidth(),
-                                    verticalArrangement = Arrangement.spacedBy(8.dp)
-                                ) {
-                                    currentShiftRows.forEachIndexed { index, row ->
-                                        val isStoppageRow = isStoppagePartName(row.part.name)
-                                        Surface(
-                                            modifier = Modifier.fillMaxWidth(),
-                                            shape = RoundedCornerShape(14.dp),
-                                            color = currentTheme.cardSurface,
-                                            border = BorderStroke(1.dp, currentTheme.dividerColor)
+                            }
+                        } else {
+                            Column(
+                                modifier = Modifier.fillMaxWidth(),
+                                verticalArrangement = Arrangement.spacedBy(8.dp)
+                            ) {
+                                currentShiftRows.forEachIndexed { index, row ->
+                                    val isStoppageRow = isStoppagePartName(row.part.name)
+                                    Surface(
+                                        modifier = Modifier.fillMaxWidth(),
+                                        shape = RoundedCornerShape(14.dp),
+                                        color = CorvettePalette.CardBg,
+                                        border = BorderStroke(1.dp, CorvettePalette.BorderSubtle)
+                                    ) {
+                                        Row(
+                                            modifier = Modifier
+                                                .fillMaxWidth()
+                                                .padding(start = 12.dp, top = 8.dp, bottom = 8.dp, end = 4.dp),
+                                            verticalAlignment = Alignment.CenterVertically
                                         ) {
-                                            Row(
+                                            Box(
                                                 modifier = Modifier
-                                                    .fillMaxWidth()
-                                                    .padding(start = 12.dp, top = 8.dp, bottom = 8.dp, end = 4.dp),
-                                                verticalAlignment = Alignment.CenterVertically
-                                            ) {
-                                                Box(
-                                                    modifier = Modifier
-                                                        .size(12.dp)
-                                                        .clip(CircleShape)
-                                                        .background(
-                                                            if (isStoppageRow) currentTheme.peachAccent else currentTheme.mintAccent
-                                                        )
+                                                    .size(10.dp)
+                                                    .clip(CircleShape)
+                                                    .background(
+                                                        if (isStoppageRow) CorvettePalette.AmberGold else CorvettePalette.EmeraldGreen
+                                                    )
+                                            )
+                                            Spacer(Modifier.width(10.dp))
+                                            Column(modifier = Modifier.weight(1f)) {
+                                                Text(
+                                                    text = row.part.name,
+                                                    style = MaterialTheme.typography.titleSmall,
+                                                    fontWeight = FontWeight.Bold,
+                                                    color = CorvettePalette.TextPrimary
                                                 )
-                                                Spacer(Modifier.width(10.dp))
-                                                Column(modifier = Modifier.weight(1f)) {
+                                                if (isStoppageRow) {
+                                                    val mins = row.part.pieceTimeMin * row.pieceCount.coerceAtLeast(1.0)
+                                                    val prefix = if (isRepairPartName(row.part.name)) "Ремонт" else "Простой"
                                                     Text(
-                                                        text = row.part.name,
-                                                        style = MaterialTheme.typography.titleSmall,
-                                                        fontWeight = FontWeight.Bold,
-                                                        color = currentTheme.textPrimary
+                                                        text = "$prefix: ${formatHoursMinutes(mins)}",
+                                                        style = MaterialTheme.typography.bodySmall,
+                                                        color = CorvettePalette.AmberGoldLight
                                                     )
-                                                    if (isStoppageRow) {
-                                                        val mins = row.part.pieceTimeMin * row.pieceCount.coerceAtLeast(1.0)
-                                                        val prefix = if (isRepairPartName(row.part.name)) "Ремонт" else "Простой"
+                                                } else {
+                                                    Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                                                         Text(
-                                                            text = "$prefix: ${formatHoursMinutes(mins)}",
+                                                            text = "Шт: ${formatNumberSmart(row.pieceCount)} (${String.format(Locale.US, "%.1f", row.totalPieceMin)} м)",
                                                             style = MaterialTheme.typography.bodySmall,
-                                                            color = currentTheme.peachAccent
+                                                            color = CorvettePalette.ElectricBlueBright
                                                         )
-                                                    } else {
-                                                        Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                                                            Text(
-                                                                text = "Шт: ${formatNumberSmart(row.pieceCount)} (${String.format(Locale.US, "%.1f", row.totalPieceMin)} м)",
-                                                                style = MaterialTheme.typography.bodySmall,
-                                                                color = currentTheme.mintAccent
-                                                            )
-                                                            Text(
-                                                                text = "Нал: ${formatNumberSmart(row.setupCount)} (${String.format(Locale.US, "%.1f", row.totalSetupMin)} м)",
-                                                                style = MaterialTheme.typography.bodySmall,
-                                                                color = currentTheme.peachAccent
-                                                            )
-                                                        }
+                                                        Text(
+                                                            text = "Нал: ${formatNumberSmart(row.setupCount)} (${String.format(Locale.US, "%.1f", row.totalSetupMin)} м)",
+                                                            style = MaterialTheme.typography.bodySmall,
+                                                            color = CorvettePalette.AmberGold
+                                                        )
                                                     }
                                                 }
-                                                IconButton(onClick = {
-                                                    if (isStoppageRow) {
-                                                        draftStoppageBeingEdited = index to row
-                                                    } else {
-                                                        draftRowBeingEdited = index to row
-                                                    }
-                                                }) {
-                                                    Icon(
-                                                        Icons.Default.Edit,
-                                                        contentDescription = "Изменить",
-                                                        tint = if (isStoppageRow) currentTheme.peachAccent else currentTheme.mintAccent
-                                                    )
+                                            }
+                                            IconButton(onClick = {
+                                                if (isStoppageRow) {
+                                                    draftStoppageBeingEdited = index to row
+                                                } else {
+                                                    draftRowBeingEdited = index to row
                                                 }
-                                                IconButton(onClick = {
-                                                    currentShiftRows = currentShiftRows.toMutableList().apply { removeAt(index) }
-                                                }) {
-                                                    Icon(
-                                                        Icons.Default.Delete,
-                                                        contentDescription = "Убрать",
-                                                        tint = CncColors.ErrorRed
-                                                    )
-                                                }
+                                            }) {
+                                                Icon(
+                                                    Icons.Default.Edit,
+                                                    contentDescription = "Изменить",
+                                                    tint = CorvettePalette.AmberGold
+                                                )
+                                            }
+                                            IconButton(onClick = {
+                                                currentShiftRows = currentShiftRows.toMutableList().apply { removeAt(index) }
+                                            }) {
+                                                Icon(
+                                                    Icons.Default.Delete,
+                                                    contentDescription = "Убрать",
+                                                    tint = CorvettePalette.BadgeRed
+                                                )
                                             }
                                         }
                                     }
                                 }
                             }
+                        }
 
-                            val parsedHours = currentLinkHoursText.replace(',', '.').toDoubleOrNull() ?: 11.25
-                            val shiftSummary = calculateReport(currentShiftRows, parsedHours)
-                            val linkLabel = "$selectedLink звено"
-                            val effectiveDate = entryDateInput.trim().ifEmpty { defaultDateLabel }
+                        val parsedHours = currentLinkHoursText.replace(',', '.').toDoubleOrNull() ?: 11.25
+                        val shiftSummary = calculateReport(currentShiftRows, parsedHours)
+                        val linkLabel = "$selectedLink звено"
+                        val effectiveDate = entryDateInput.trim().ifEmpty { defaultDateLabel }
 
-                            StyledPrimaryMintButton(
+                        Button(
+                            onClick = {
+                                val itemRecords = currentShiftRows.map { r ->
+                                    ShiftItemRecord(
+                                        partName = r.part.name,
+                                        pieceTimeMin = r.part.pieceTimeMin,
+                                        setupTimeMin = r.part.setupTimeMin,
+                                        pieceCount = r.pieceCount,
+                                        setupCount = r.setupCount
+                                    )
+                                }
+                                val entry = ShiftEntry(
+                                    monthKey = currentMonthKey,
+                                    dateLabel = effectiveDate,
+                                    linkNumber = selectedLink,
+                                    shiftHours = parsedHours,
+                                    itemsSummary = buildShiftSummaryText(itemRecords),
+                                    items = itemRecords,
+                                    totalPieceMin = currentShiftRows.sumOf { it.totalPieceMin },
+                                    totalSetupMin = currentShiftRows.sumOf { it.totalSetupMin }
+                                )
+                                scope.launch {
+                                    val result = repository.addShiftEntry(entry)
+                                    if (result.isSuccess) {
+                                        currentShiftRows = emptyList()
+                                        linkHoursInputs[selectedLink] = DEFAULT_SHIFT_HOURS_STR
+                                        isQuickEntryOpen = false
+                                        Toast.makeText(
+                                            context,
+                                            "Смена ($linkLabel, $effectiveDate) записана!",
+                                            Toast.LENGTH_SHORT
+                                        ).show()
+                                    } else {
+                                        Toast.makeText(
+                                            context,
+                                            "Ошибка записи смены: ${result.exceptionOrNull()?.localizedMessage}",
+                                            Toast.LENGTH_LONG
+                                        ).show()
+                                    }
+                                }
+                            },
+                            enabled = parsedHours > 0.0 && currentShiftRows.isNotEmpty(),
+                            colors = ButtonDefaults.buttonColors(
+                                containerColor = CorvettePalette.ElectricBlueBright,
+                                contentColor = Color.White
+                            ),
+                            shape = RoundedCornerShape(14.dp),
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .height(50.dp)
+                        ) {
+                            Text(
                                 text = if (currentShiftRows.isEmpty()) {
                                     "Записать смену ($linkLabel • $effectiveDate)"
                                 } else {
                                     "Записать смену ($linkLabel • ${String.format(Locale.US, "%.1f", shiftSummary.totalNormHours)} н/ч)"
                                 },
-                                enabled = parsedHours > 0.0 && currentShiftRows.isNotEmpty(),
-                                onClick = {
-                                    val itemRecords = currentShiftRows.map { r ->
-                                        ShiftItemRecord(
-                                            partName = r.part.name,
-                                            pieceTimeMin = r.part.pieceTimeMin,
-                                            setupTimeMin = r.part.setupTimeMin,
-                                            pieceCount = r.pieceCount,
-                                            setupCount = r.setupCount
-                                        )
-                                    }
-                                    val entry = ShiftEntry(
-                                        monthKey = currentMonthKey,
-                                        dateLabel = effectiveDate,
-                                        linkNumber = selectedLink,
-                                        shiftHours = parsedHours,
-                                        itemsSummary = buildShiftSummaryText(itemRecords),
-                                        items = itemRecords,
-                                        totalPieceMin = currentShiftRows.sumOf { it.totalPieceMin },
-                                        totalSetupMin = currentShiftRows.sumOf { it.totalSetupMin }
-                                    )
-                                    scope.launch {
-                                        val result = repository.addShiftEntry(entry)
-                                        if (result.isSuccess) {
-                                            currentShiftRows = emptyList()
-                                            linkHoursInputs[selectedLink] = DEFAULT_SHIFT_HOURS_STR
-                                            brigadierTab = 0
-                                            Toast.makeText(
-                                                context,
-                                                "Смена ($linkLabel, $effectiveDate) записана!",
-                                                Toast.LENGTH_SHORT
-                                            ).show()
-                                        } else {
-                                            Toast.makeText(
-                                                context,
-                                                "Ошибка записи смены: ${result.exceptionOrNull()?.localizedMessage}",
-                                                Toast.LENGTH_LONG
-                                            ).show()
-                                        }
-                                    }
-                                }
+                                fontWeight = FontWeight.Bold
                             )
-                        } else {
+                        }
+                    } else if (showFullShiftsScreen) {
+                        Column(
+                            modifier = Modifier.fillMaxWidth(),
+                            verticalArrangement = Arrangement.spacedBy(6.dp)
+                        ) {
+                            Text(
+                                text = if (linkFilter == null) "Все события (${monthEntries.size})" else "$linkFilter звено",
+                                color = CorvettePalette.TextPrimary,
+                                fontSize = 18.sp,
+                                fontWeight = FontWeight.Bold,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis
+                            )
+
                             Row(
                                 modifier = Modifier.fillMaxWidth(),
                                 horizontalArrangement = Arrangement.SpaceBetween,
                                 verticalAlignment = Alignment.CenterVertically
                             ) {
-                                Row(
-                                    modifier = Modifier.weight(1f),
-                                    verticalAlignment = Alignment.CenterVertically,
-                                    horizontalArrangement = Arrangement.spacedBy(6.dp)
-                                ) {
-                                    Text(
-                                        text = if (linkFilter == null) "Смены" else "$linkFilter звено",
-                                        style = MaterialTheme.typography.titleSmall,
-                                        fontWeight = FontWeight.Bold,
-                                        color = currentTheme.textPrimary,
-                                        maxLines = 1,
-                                        softWrap = false,
-                                        overflow = TextOverflow.Ellipsis
-                                    )
-                                    if (linkFilter != null) {
-                                        Surface(
-                                            onClick = { linkFilter = null },
-                                            shape = RoundedCornerShape(8.dp),
-                                            color = currentTheme.mintTintBg,
-                                            border = BorderStroke(1.dp, currentTheme.mintBorder),
-                                            modifier = Modifier.size(26.dp)
-                                        ) {
-                                            Box(contentAlignment = Alignment.Center) {
-                                                Icon(
-                                                    imageVector = Icons.Default.Close,
-                                                    contentDescription = "Сбросить фильтр звена",
-                                                    tint = currentTheme.mintAccent,
-                                                    modifier = Modifier.size(14.dp)
-                                                )
-                                            }
-                                        }
-                                    }
-                                }
-
-                                Row(
-                                    verticalAlignment = Alignment.CenterVertically,
-                                    horizontalArrangement = Arrangement.spacedBy(2.dp)
-                                ) {
-                                    TextButton(
-                                        onClick = { showFilterBar = !showFilterBar },
-                                        contentPadding = PaddingValues(horizontal = 6.dp, vertical = 2.dp),
-                                        modifier = Modifier.heightIn(min = 32.dp)
-                                    ) {
+                                Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                                    TextButton(onClick = { showFilterBar = !showFilterBar }) {
                                         Text(
                                             text = "Фильтр",
+                                            color = CorvettePalette.ElectricBlueBright,
                                             fontSize = 12.sp,
                                             maxLines = 1,
-                                            softWrap = false,
-                                            color = if (showFilterBar || dateFilter.isNotBlank() || linkFilter != null) {
-                                                currentTheme.mintAccent
-                                            } else {
-                                                currentTheme.textSecondary
-                                            }
+                                            softWrap = false
                                         )
                                     }
-                                    TextButton(
-                                        onClick = { sortDescending = !sortDescending },
-                                        contentPadding = PaddingValues(horizontal = 6.dp, vertical = 2.dp),
-                                        modifier = Modifier.heightIn(min = 32.dp)
-                                    ) {
+                                    TextButton(onClick = { sortDescending = !sortDescending }) {
                                         Text(
                                             text = if (sortDescending) "Дата ↓" else "Дата ↑",
+                                            color = CorvettePalette.TextSecondary,
                                             fontSize = 12.sp,
                                             maxLines = 1,
-                                            softWrap = false,
-                                            color = currentTheme.textSecondary
+                                            softWrap = false
                                         )
-                                    }
-                                    if (monthEntries.size > 3) {
-                                        TextButton(
-                                            onClick = { showAllHistory = !showAllHistory },
-                                            contentPadding = PaddingValues(horizontal = 6.dp, vertical = 2.dp),
-                                            modifier = Modifier.heightIn(min = 32.dp)
-                                        ) {
-                                            Text(
-                                                text = if (showAllHistory) "Свернуть" else "Все",
-                                                fontSize = 12.sp,
-                                                maxLines = 1,
-                                                softWrap = false,
-                                                color = currentTheme.mintAccent
-                                            )
-                                        }
                                     }
                                     if (isBrigadierMode && monthEntries.isNotEmpty()) {
-                                        TextButton(
-                                            onClick = { showClearMonthConfirm = true },
-                                            contentPadding = PaddingValues(horizontal = 6.dp, vertical = 2.dp),
-                                            modifier = Modifier.heightIn(min = 32.dp)
-                                        ) {
+                                        TextButton(onClick = { showClearMonthConfirm = true }) {
                                             Text(
-                                                text = "Месяц",
+                                                text = "Очистить",
+                                                color = CorvettePalette.BadgeRed,
                                                 fontSize = 12.sp,
                                                 maxLines = 1,
-                                                softWrap = false,
-                                                color = CncColors.ErrorRed
+                                                softWrap = false
                                             )
                                         }
                                     }
                                 }
-                            }
 
-                            if (showFilterBar) {
-                                Surface(
-                                    modifier = Modifier.fillMaxWidth(),
-                                    shape = RoundedCornerShape(14.dp),
-                                    color = currentTheme.cardSurface,
-                                    border = BorderStroke(1.dp, currentTheme.dividerColor)
+                                TextButton(
+                                    onClick = {
+                                        showFullShiftsScreen = false
+                                        isQuickEntryOpen = false
+                                        selectedBottomTab = 0
+                                    }
                                 ) {
-                                    Column(
-                                        modifier = Modifier.padding(10.dp),
-                                        verticalArrangement = Arrangement.spacedBy(8.dp)
+                                    Text(
+                                        text = "Назад",
+                                        color = CorvettePalette.AmberGoldLight,
+                                        fontSize = 13.sp,
+                                        fontWeight = FontWeight.SemiBold,
+                                        maxLines = 1,
+                                        softWrap = false
+                                    )
+                                }
+                            }
+                        }
+
+                        if (showFilterBar) {
+                            Surface(
+                                modifier = Modifier.fillMaxWidth(),
+                                shape = RoundedCornerShape(14.dp),
+                                color = CorvettePalette.CardBg,
+                                border = BorderStroke(1.dp, CorvettePalette.BorderSubtle)
+                            ) {
+                                Column(
+                                    modifier = Modifier.padding(10.dp),
+                                    verticalArrangement = Arrangement.spacedBy(8.dp)
+                                ) {
+                                    Row(
+                                        modifier = Modifier.fillMaxWidth(),
+                                        horizontalArrangement = Arrangement.spacedBy(6.dp)
                                     ) {
-                                        Row(
-                                            modifier = Modifier.fillMaxWidth(),
-                                            horizontalArrangement = Arrangement.spacedBy(6.dp)
-                                        ) {
-                                            FilterChip(
-                                                selected = linkFilter == null,
-                                                onClick = { linkFilter = null },
-                                                modifier = Modifier.weight(1f),
-                                                label = { Text("Все", fontSize = 11.sp, textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth()) }
-                                            )
-                                            (1..4).forEach { link ->
-                                                FilterChip(
-                                                    selected = linkFilter == link,
-                                                    onClick = { linkFilter = if (linkFilter == link) null else link },
-                                                    modifier = Modifier.weight(1f),
-                                                    label = { Text("$link зв", fontSize = 11.sp, textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth()) }
-                                                )
-                                            }
-                                        }
-                                        OutlinedTextField(
-                                            value = dateFilter,
-                                            onValueChange = { dateFilter = it },
-                                            label = { Text("Фильтр по дате (например 27.11)") },
-                                            singleLine = true,
-                                            shape = RoundedCornerShape(12.dp),
-                                            modifier = Modifier.fillMaxWidth()
+                                        FilterChip(
+                                            selected = linkFilter == null,
+                                            onClick = { linkFilter = null },
+                                            modifier = Modifier.weight(1f),
+                                            label = { Text("Все", fontSize = 11.sp, textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth()) }
                                         )
+                                        (1..4).forEach { link ->
+                                            FilterChip(
+                                                selected = linkFilter == link,
+                                                onClick = { linkFilter = if (linkFilter == link) null else link },
+                                                modifier = Modifier.weight(1f),
+                                                label = { Text("$link зв", fontSize = 11.sp, textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth()) }
+                                            )
+                                        }
                                     }
+                                    OutlinedTextField(
+                                        value = dateFilter,
+                                        onValueChange = { dateFilter = it },
+                                        label = { Text("Фильтр по дате (например 08.12)") },
+                                        singleLine = true,
+                                        shape = RoundedCornerShape(12.dp),
+                                        modifier = Modifier.fillMaxWidth()
+                                    )
                                 }
                             }
+                        }
 
-                            val displayedEntries = remember(monthEntries, linkFilter, dateFilter, sortDescending, showAllHistory) {
-                                val filtered = monthEntries.filter { entry ->
-                                    val matchesLink = linkFilter == null || entry.linkNumber == linkFilter
-                                    val matchesDate = dateFilter.isBlank() || entry.dateLabel.contains(dateFilter.trim(), ignoreCase = true)
-                                    matchesLink && matchesDate
-                                }
-                                val ordered = if (sortDescending) filtered else filtered.reversed()
-                                if (showAllHistory || linkFilter != null || dateFilter.isNotBlank()) ordered else ordered.take(3)
+                        val filteredEntries = remember(monthEntries, linkFilter, dateFilter, sortDescending) {
+                            val filtered = monthEntries.filter { entry ->
+                                val matchesLink = linkFilter == null || entry.linkNumber == linkFilter
+                                val matchesDate = dateFilter.isBlank() || entry.dateLabel.contains(dateFilter.trim(), ignoreCase = true)
+                                matchesLink && matchesDate
                             }
+                            if (sortDescending) filtered else filtered.reversed()
+                        }
 
-                            if (displayedEntries.isEmpty()) {
-                                Surface(
-                                    modifier = Modifier
-                                        .fillMaxWidth()
-                                        .heightIn(min = 120.dp),
-                                    shape = RoundedCornerShape(14.dp),
-                                    color = currentTheme.cardSurface,
-                                    border = BorderStroke(1.dp, currentTheme.dividerColor)
+                        filteredEntries.forEach { entry ->
+                            Surface(
+                                onClick = { inspectedShiftEntry = entry },
+                                shape = RoundedCornerShape(14.dp),
+                                color = CorvettePalette.CardBg,
+                                border = BorderStroke(1.dp, CorvettePalette.BorderSubtle),
+                                modifier = Modifier.fillMaxWidth()
+                            ) {
+                                Column(
+                                    modifier = Modifier.padding(12.dp),
+                                    verticalArrangement = Arrangement.spacedBy(6.dp)
                                 ) {
-                                    Box(
-                                        modifier = Modifier
-                                            .fillMaxWidth()
-                                            .padding(20.dp),
-                                        contentAlignment = Alignment.Center
+                                    Row(
+                                        modifier = Modifier.fillMaxWidth(),
+                                        horizontalArrangement = Arrangement.SpaceBetween,
+                                        verticalAlignment = Alignment.CenterVertically
                                     ) {
                                         Text(
-                                            text = if (!isBrigadierSignedIn) {
-                                                "Нажмите значок замка и введите PIN $BRIGADIER_PIN для доступа к облаку."
-                                            } else {
-                                                "Сменных записей за этот период пока нет."
-                                            },
-                                            style = MaterialTheme.typography.bodyMedium,
-                                            color = currentTheme.textSecondary,
-                                            textAlign = TextAlign.Center
+                                            text = "${entry.dateLabel.ifBlank { defaultDateLabel }} • ${entry.linkNumber} звено",
+                                            color = CorvettePalette.TextSecondary,
+                                            fontSize = 12.sp
+                                        )
+                                        Text(
+                                            text = "${String.format(Locale.US, "%.1f", entry.totalNormHours)} н/ч (${entry.shiftPercent}%)",
+                                            color = CorvettePalette.ElectricBlueBright,
+                                            fontSize = 13.sp,
+                                            fontWeight = FontWeight.Bold
                                         )
                                     }
-                                }
-                            } else {
-                                Column(
-                                    modifier = Modifier.fillMaxWidth(),
-                                    verticalArrangement = Arrangement.spacedBy(10.dp)
-                                ) {
-                                    displayedEntries.forEach { entry ->
-                                        CompactShiftHistoryCard(
-                                            theme = currentTheme,
-                                            entry = entry,
-                                            defaultDateLabel = defaultDateLabel,
-                                            isBrigadierMode = isBrigadierMode,
-                                            onCardClick = { inspectedShiftEntry = entry },
-                                            onLinkClick = {
-                                                linkFilter = if (linkFilter == entry.linkNumber) null else entry.linkNumber
-                                            },
-                                            onEditClick = { shiftBeingEdited = entry },
-                                            onDeleteClick = { shiftPendingDelete = entry }
-                                        )
+                                    Text(
+                                        text = entry.itemsSummary,
+                                        color = CorvettePalette.TextPrimary,
+                                        fontSize = 13.sp
+                                    )
+                                    if (isBrigadierMode) {
+                                        Row(
+                                            modifier = Modifier.fillMaxWidth(),
+                                            horizontalArrangement = Arrangement.End
+                                        ) {
+                                            TextButton(onClick = { shiftBeingEdited = entry }) {
+                                                Text("Изменить", color = CorvettePalette.AmberGoldLight, fontSize = 12.sp)
+                                            }
+                                            TextButton(onClick = { shiftPendingDelete = entry }) {
+                                                Text("Удалить", color = CorvettePalette.BadgeRed, fontSize = 12.sp)
+                                            }
+                                        }
                                     }
                                 }
                             }
                         }
+                    } else {
+                        CorvetteShiftStatusStrip(
+                            statusTitle = if (monthEntries.isNotEmpty()) "Смена активна" else "Ожидание смены",
+                            shiftScheduleText = "19:00 – 07:00",
+                            dateText = headerDateFullLabel,
+                            onClick = {
+                                if (isBrigadierMode) {
+                                    isQuickEntryOpen = true
+                                } else {
+                                    showFullShiftsScreen = true
+                                }
+                            }
+                        )
+
+                        CorvetteMonthlyProductionCard(
+                            title = "Производство за месяц",
+                            progressPercent = dashboard.monthPlanPercent,
+                            planSubtitle = "План: ${String.format(Locale.US, "%.0f", dashboard.monthlyPlanHours)} н/ч",
+                            doneValueText = String.format(Locale.US, "%.1f", dashboard.totalNormHours),
+                            doneLabel = "Сделано (н/ч)",
+                            remainingValueText = String.format(Locale.US, "%.1f", dashboard.remainingPlanHours),
+                            remainingLabel = "До плана",
+                            onClick = {
+                                if (isBrigadierMode) {
+                                    openPlanDialog()
+                                }
+                            }
+                        )
+
+                        val overPlanPercent = (dashboard.monthPlanPercent - 100).coerceAtLeast(0)
+                        CorvetteResetupsAndBonusRow(
+                            resetupsHours = totalResetupHoursMonth,
+                            resetupsNormHours = 15.0,
+                            bonusHeadlineText = "${dashboard.currentPacePercent}% темп",
+                            bonusDeltaText = if (overPlanPercent > 0) {
+                                "(+$overPlanPercent% к плану)"
+                            } else {
+                                "(План: ${dashboard.monthPlanPercent}%)"
+                            },
+                            onResetupsClick = { showFullShiftsScreen = true },
+                            onBonusClick = {}
+                        )
+
+                        val recentEntries = remember(monthEntries) { monthEntries.take(4) }
+                        val journalUiItems = remember(recentEntries, defaultDateLabel) {
+                            recentEntries.map { entry ->
+                                val isStoppage = isStoppagePartName(entry.itemsSummary)
+                                val hasSetup = entry.totalSetupMin > 0.0 && entry.totalPieceMin <= 0.0
+                                val accent = when {
+                                    isStoppage || hasSetup -> CorvettePalette.AmberGold
+                                    else -> CorvettePalette.ElectricBlueBright
+                                }
+                                val valueStr = if (hasSetup && !isStoppage) {
+                                    "${String.format(Locale.US, "%.1f", entry.totalSetupMin / 60.0)} ч"
+                                } else {
+                                    "${String.format(Locale.US, "%.1f", entry.totalNormHours)} н/ч"
+                                }
+                                CorvetteJournalItemUi(
+                                    timeOrDate = entry.dateLabel.ifBlank { defaultDateLabel },
+                                    title = "${entry.linkNumber} зв • ${entry.itemsSummary}",
+                                    valueText = valueStr,
+                                    accentColor = accent,
+                                    isCompletedCheck = entry.shiftPercent >= 100 && !isStoppage
+                                )
+                            }
+                        }
+
+                        CorvetteShiftJournalCard(
+                            items = journalUiItems,
+                            emptyText = if (!isBrigadierSignedIn) {
+                                "Нажмите «Бригадир» справа вверху и введите PIN $BRIGADIER_PIN."
+                            } else {
+                                "Сменных записей за этот месяц пока нет."
+                            },
+                            onAllEventsClick = { showFullShiftsScreen = true },
+                            onItemClick = { idx ->
+                                recentEntries.getOrNull(idx)?.let { inspectedShiftEntry = it }
+                            }
+                        )
                     }
 
-                    Spacer(Modifier.height(12.dp))
+                    Spacer(Modifier.height(8.dp))
                 }
             }
         }
     }
 
-    if (showBrigadierMonthlyReportDialog && isBrigadierMode) {
+    if (showBrigadierMonthlyReportDialog) {
         BrigadierMonthlyReportDialog(
-            theme = currentTheme,
-            appTitle = appTitle.ifBlank { "DS 300" },
+            appTitle = if (appTitle.isBlank()) "DS300" else appTitle,
             monthTitle = currentMonthTitle,
             monthEntries = monthEntries,
-            onDismiss = { showBrigadierMonthlyReportDialog = false }
+            onDismiss = {
+                showBrigadierMonthlyReportDialog = false
+                selectedBottomTab = 0
+            }
         )
     }
 
@@ -1296,7 +1102,10 @@ fun CncReportApp(
             comments = brigadeComments,
             isBrigadierMode = isBrigadierMode,
             defaultAuthor = if (isBrigadierMode) "Бригадир" else "Участник",
-            onDismiss = { showBrigadeChatDialog = false },
+            onDismiss = {
+                showBrigadeChatDialog = false
+                selectedBottomTab = 0
+            },
             onSendComment = { author, linkNum, text, parentId ->
                 scope.launch {
                     if (FirebaseAuth.getInstance().currentUser == null) {
@@ -1325,26 +1134,12 @@ fun CncReportApp(
             },
             onToggleResolved = { comment ->
                 scope.launch {
-                    val res = repository.toggleBrigadeCommentResolved(comment.id, !comment.resolved)
-                    if (res.isFailure) {
-                        Toast.makeText(
-                            context,
-                            "Ошибка: ${res.exceptionOrNull()?.localizedMessage}",
-                            Toast.LENGTH_LONG
-                        ).show()
-                    }
+                    repository.toggleBrigadeCommentResolved(comment.id, !comment.resolved)
                 }
             },
             onDeleteComment = { comment ->
                 scope.launch {
-                    val res = repository.deleteBrigadeComment(comment.id)
-                    if (res.isFailure) {
-                        Toast.makeText(
-                            context,
-                            "Ошибка: ${res.exceptionOrNull()?.localizedMessage}",
-                            Toast.LENGTH_LONG
-                        ).show()
-                    }
+                    repository.deleteBrigadeComment(comment.id)
                 }
             }
         )
@@ -1388,6 +1183,7 @@ fun CncReportApp(
             onDismiss = {
                 returnToBonusOnOvertimeClose = false
                 showBonusCalcDialog = false
+                selectedBottomTab = 0
             }
         )
     }
@@ -1397,70 +1193,10 @@ fun CncReportApp(
             theme = currentTheme,
             parts = savedParts,
             canEdit = isBrigadierMode,
-            onDismiss = {
-                showCatalogViewerDialog = false
-                if (selectedNavTab == DashboardNavTab.BASE.index) {
-                    selectedNavTab = DashboardNavTab.HOME.index
-                }
-            },
+            onDismiss = { showCatalogViewerDialog = false },
             onAddPart = { showNewPartDialog = true },
             onEditPart = { part -> partBeingEdited = part },
             onDeletePart = { part -> partPendingDelete = part }
-        )
-    }
-
-    inspectedLinkStats?.let { linkNum ->
-        val linkEntries = monthEntries.filter { it.linkNumber == linkNum }
-        val normHours = linkEntries.sumOf { it.totalNormHours }
-        val totalShiftHours = linkEntries.sumOf { effectiveShiftHours(it) }
-        val taskPercent = if (totalShiftHours > 0.0) {
-            ((normHours / totalShiftHours) * 100.0).roundToInt()
-        } else 0
-        val repairMin = linkEntries.sumOf { extractRepairMinutesFromEntry(it) }
-        val downtimeMin = linkEntries.sumOf { extractDowntimeMinutesFromEntry(it) }
-
-        AlertDialog(
-            onDismissRequest = { inspectedLinkStats = null },
-            containerColor = currentTheme.cardSurface,
-            title = {
-                Text(
-                    text = "$linkNum звено • $currentMonthTitle",
-                    color = currentTheme.textPrimary,
-                    fontWeight = FontWeight.Bold
-                )
-            },
-            text = {
-                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Text(
-                        text = "Выполнение задания: $taskPercent%",
-                        color = currentTheme.mintAccent,
-                        fontWeight = FontWeight.Bold
-                    )
-                    Text(
-                        text = "Выработано: ${String.format(Locale.US, "%.1f", normHours)} н/ч",
-                        color = currentTheme.textPrimary
-                    )
-                    Text(
-                        text = "Количество смен: ${linkEntries.size}",
-                        color = currentTheme.textSecondary
-                    )
-                    Text(
-                        text = "Ремонт: ${formatHoursMinutes(repairMin)}",
-                        color = currentTheme.peachAccent,
-                        fontWeight = FontWeight.SemiBold
-                    )
-                    Text(
-                        text = "Простой: ${formatHoursMinutes(downtimeMin)}",
-                        color = currentTheme.peachAccent,
-                        fontWeight = FontWeight.SemiBold
-                    )
-                }
-            },
-            confirmButton = {
-                TextButton(onClick = { inspectedLinkStats = null }) {
-                    Text("Закрыть", color = currentTheme.mintAccent, fontWeight = FontWeight.Bold)
-                }
-            }
         )
     }
 
@@ -1469,11 +1205,11 @@ fun CncReportApp(
         val downtimeMin = extractDowntimeMinutesFromEntry(entry)
         AlertDialog(
             onDismissRequest = { inspectedShiftEntry = null },
-            containerColor = currentTheme.cardSurface,
+            containerColor = CorvettePalette.CardBg,
             title = {
                 Text(
                     text = "${entry.linkNumber} звено • ${entry.dateLabel.ifBlank { defaultDateLabel }}",
-                    color = currentTheme.textPrimary,
+                    color = CorvettePalette.TextPrimary,
                     fontWeight = FontWeight.Bold
                 )
             },
@@ -1481,36 +1217,36 @@ fun CncReportApp(
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     Text(
                         text = "Продолжительность смены: ${formatNumberSmart(entry.shiftHours)} ч",
-                        color = currentTheme.textSecondary
+                        color = CorvettePalette.TextSecondary
                     )
                     Text(
                         text = "Выработка: ${String.format(Locale.US, "%.1f", entry.totalNormHours)} н/ч (${entry.shiftPercent}%)",
-                        color = currentTheme.mintAccent,
+                        color = CorvettePalette.EmeraldGreen,
                         fontWeight = FontWeight.Bold
                     )
                     if (repairMin > 0.0) {
                         Text(
                             text = "Ремонт: ${formatHoursMinutes(repairMin)}",
-                            color = currentTheme.peachAccent
+                            color = CorvettePalette.AmberGold
                         )
                     }
                     if (downtimeMin > 0.0) {
                         Text(
                             text = "Простой: ${formatHoursMinutes(downtimeMin)}",
-                            color = currentTheme.peachAccent
+                            color = CorvettePalette.AmberGold
                         )
                     }
-                    HorizontalDivider(color = currentTheme.dividerColor)
+                    HorizontalDivider(color = CorvettePalette.BorderSubtle)
                     Text(
                         text = entry.itemsSummary,
-                        color = currentTheme.textPrimary,
+                        color = CorvettePalette.TextPrimary,
                         style = MaterialTheme.typography.bodyMedium
                     )
                 }
             },
             confirmButton = {
                 TextButton(onClick = { inspectedShiftEntry = null }) {
-                    Text("Закрыть", color = currentTheme.mintAccent, fontWeight = FontWeight.Bold)
+                    Text("Закрыть", color = CorvettePalette.ElectricBlueBright, fontWeight = FontWeight.Bold)
                 }
             }
         )
@@ -1567,11 +1303,7 @@ fun CncReportApp(
                 )
                 addRowToDraft(ReportRow(part = pseudoPart, pieceCount = 1.0, setupCount = 0.0))
                 showDowntimeDialog = false
-                Toast.makeText(
-                    context,
-                    "Простой ($durLabel) добавлен в смену",
-                    Toast.LENGTH_SHORT
-                ).show()
+                Toast.makeText(context, "Простой ($durLabel) добавлен в смену", Toast.LENGTH_SHORT).show()
             },
             onSaveImmediately = null
         )
@@ -1598,11 +1330,7 @@ fun CncReportApp(
                 )
                 addRowToDraft(ReportRow(part = pseudoPart, pieceCount = 1.0, setupCount = 0.0))
                 showRepairDialog = false
-                Toast.makeText(
-                    context,
-                    "Ремонт ($durLabel) добавлен в смену",
-                    Toast.LENGTH_SHORT
-                ).show()
+                Toast.makeText(context, "Ремонт ($durLabel) добавлен в смену", Toast.LENGTH_SHORT).show()
             },
             onSaveImmediately = { linkNum, dateStr, hrs, mins, note ->
                 val cleanDate = dateStr.ifBlank { defaultDateLabel }
@@ -1633,18 +1361,10 @@ fun CncReportApp(
                     val result = repository.addShiftEntry(entry)
                     if (result.isSuccess) {
                         showRepairDialog = false
-                        brigadierTab = 0
-                        Toast.makeText(
-                            context,
-                            "Ремонт ($linkNum звено, $cleanDate • $durLabel) записан!",
-                            Toast.LENGTH_SHORT
-                        ).show()
+                        isQuickEntryOpen = false
+                        Toast.makeText(context, "Ремонт ($linkNum звено, $cleanDate • $durLabel) записан!", Toast.LENGTH_SHORT).show()
                     } else {
-                        Toast.makeText(
-                            context,
-                            "Ошибка записи ремонта: ${result.exceptionOrNull()?.localizedMessage}",
-                            Toast.LENGTH_LONG
-                        ).show()
+                        Toast.makeText(context, "Ошибка записи ремонта: ${result.exceptionOrNull()?.localizedMessage}", Toast.LENGTH_LONG).show()
                     }
                 }
             }
@@ -1654,9 +1374,9 @@ fun CncReportApp(
     if (showEditTitleDialog && isBrigadierMode) {
         AlertDialog(
             onDismissRequest = { showEditTitleDialog = false },
-            containerColor = currentTheme.cardSurface,
+            containerColor = CorvettePalette.CardBg,
             title = {
-                Text("Название экрана", color = currentTheme.textPrimary, fontWeight = FontWeight.Bold)
+                Text("Название экрана", color = CorvettePalette.TextPrimary, fontWeight = FontWeight.Bold)
             },
             text = {
                 OutlinedTextField(
@@ -1669,7 +1389,7 @@ fun CncReportApp(
             },
             confirmButton = {
                 Button(
-                    colors = ButtonDefaults.buttonColors(containerColor = currentTheme.mintAccent),
+                    colors = ButtonDefaults.buttonColors(containerColor = CorvettePalette.ElectricBlueBright),
                     onClick = {
                         scope.launch {
                             val result = repository.setAppTitle(titleDraft)
@@ -1682,12 +1402,12 @@ fun CncReportApp(
                         }
                     }
                 ) {
-                    Text("Сохранить", color = currentTheme.topBarBg, fontWeight = FontWeight.Bold)
+                    Text("Сохранить", color = Color.White, fontWeight = FontWeight.Bold)
                 }
             },
             dismissButton = {
                 TextButton(onClick = { showEditTitleDialog = false }) {
-                    Text("Отмена", color = currentTheme.textSecondary)
+                    Text("Отмена", color = CorvettePalette.TextSecondary)
                 }
             }
         )
@@ -1699,15 +1419,15 @@ fun CncReportApp(
 
         AlertDialog(
             onDismissRequest = { draftRowBeingEdited = null },
-            containerColor = currentTheme.cardSurface,
+            containerColor = CorvettePalette.CardBg,
             title = {
-                Text("Изменить количество", color = currentTheme.textPrimary, fontWeight = FontWeight.Bold)
+                Text("Изменить количество", color = CorvettePalette.TextPrimary, fontWeight = FontWeight.Bold)
             },
             text = {
                 Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                     Text(
                         text = row.part.name,
-                        color = currentTheme.mintAccent,
+                        color = CorvettePalette.ElectricBlueBright,
                         fontWeight = FontWeight.SemiBold,
                         style = MaterialTheme.typography.bodyMedium
                     )
@@ -1735,7 +1455,7 @@ fun CncReportApp(
                 val p = parseDecimalInput(piecesText)
                 val s = parseDecimalInput(setupsText)
                 Button(
-                    colors = ButtonDefaults.buttonColors(containerColor = currentTheme.mintAccent),
+                    colors = ButtonDefaults.buttonColors(containerColor = CorvettePalette.ElectricBlueBright),
                     enabled = p > 0.0 || s > 0.0,
                     onClick = {
                         currentShiftRows = currentShiftRows.toMutableList().apply {
@@ -1744,12 +1464,12 @@ fun CncReportApp(
                         draftRowBeingEdited = null
                     }
                 ) {
-                    Text("Сохранить", color = currentTheme.topBarBg, fontWeight = FontWeight.Bold)
+                    Text("Сохранить", color = Color.White, fontWeight = FontWeight.Bold)
                 }
             },
             dismissButton = {
                 TextButton(onClick = { draftRowBeingEdited = null }) {
-                    Text("Отмена", color = currentTheme.textSecondary)
+                    Text("Отмена", color = CorvettePalette.TextSecondary)
                 }
             }
         )
@@ -1776,11 +1496,11 @@ fun CncReportApp(
 
         AlertDialog(
             onDismissRequest = { draftStoppageBeingEdited = null },
-            containerColor = currentTheme.cardSurface,
+            containerColor = CorvettePalette.CardBg,
             title = {
                 Text(
                     text = if (isRepair) "Изменить ремонт" else "Изменить простой",
-                    color = currentTheme.peachAccent,
+                    color = CorvettePalette.AmberGoldLight,
                     fontWeight = FontWeight.Bold
                 )
             },
@@ -1815,7 +1535,7 @@ fun CncReportApp(
             },
             confirmButton = {
                 Button(
-                    colors = ButtonDefaults.buttonColors(containerColor = currentTheme.mintAccent),
+                    colors = ButtonDefaults.buttonColors(containerColor = CorvettePalette.ElectricBlueBright),
                     enabled = newTotalMin > 0.0,
                     onClick = {
                         val cleanNote = noteText.trim()
@@ -1833,12 +1553,12 @@ fun CncReportApp(
                         draftStoppageBeingEdited = null
                     }
                 ) {
-                    Text("Сохранить", color = currentTheme.topBarBg, fontWeight = FontWeight.Bold)
+                    Text("Сохранить", color = Color.White, fontWeight = FontWeight.Bold)
                 }
             },
             dismissButton = {
                 TextButton(onClick = { draftStoppageBeingEdited = null }) {
-                    Text("Отмена", color = currentTheme.textSecondary)
+                    Text("Отмена", color = CorvettePalette.TextSecondary)
                 }
             }
         )
@@ -1867,15 +1587,15 @@ fun CncReportApp(
     if (showPlanDialog && isBrigadierMode) {
         AlertDialog(
             onDismissRequest = { showPlanDialog = false },
-            containerColor = currentTheme.cardSurface,
+            containerColor = CorvettePalette.CardBg,
             title = {
-                Text("План бригады на месяц", color = currentTheme.textPrimary, fontWeight = FontWeight.Bold)
+                Text("План бригады на месяц", color = CorvettePalette.TextPrimary, fontWeight = FontWeight.Bold)
             },
             text = {
                 Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                     Text(
                         text = "Укажите плановый фонд нормо-часов на $currentMonthTitle:",
-                        color = currentTheme.textSecondary,
+                        color = CorvettePalette.TextSecondary,
                         style = MaterialTheme.typography.bodySmall
                     )
                     OutlinedTextField(
@@ -1904,7 +1624,7 @@ fun CncReportApp(
             },
             confirmButton = {
                 Button(
-                    colors = ButtonDefaults.buttonColors(containerColor = currentTheme.mintAccent),
+                    colors = ButtonDefaults.buttonColors(containerColor = CorvettePalette.ElectricBlueBright),
                     onClick = {
                         val valHours = planHoursDraft.replace(',', '.').toDoubleOrNull()
                         if (valHours != null && valHours > 0.0) {
@@ -1920,12 +1640,12 @@ fun CncReportApp(
                         }
                     }
                 ) {
-                    Text("Сохранить", color = currentTheme.topBarBg, fontWeight = FontWeight.Bold)
+                    Text("Сохранить", color = Color.White, fontWeight = FontWeight.Bold)
                 }
             },
             dismissButton = {
                 TextButton(onClick = { showPlanDialog = false }) {
-                    Text("Отмена", color = currentTheme.textSecondary)
+                    Text("Отмена", color = CorvettePalette.TextSecondary)
                 }
             }
         )
@@ -1934,15 +1654,15 @@ fun CncReportApp(
     if (showPinDialog) {
         AlertDialog(
             onDismissRequest = { if (!isSigningIn) showPinDialog = false },
-            containerColor = currentTheme.cardSurface,
+            containerColor = CorvettePalette.CardBg,
             title = {
-                Text("Вход для бригадира", color = currentTheme.textPrimary, fontWeight = FontWeight.Bold)
+                Text("Вход для бригадира", color = CorvettePalette.AmberGoldLight, fontWeight = FontWeight.Bold)
             },
             text = {
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     Text(
                         text = "Введите PIN-код бригадира:",
-                        color = currentTheme.textSecondary,
+                        color = CorvettePalette.TextSecondary,
                         style = MaterialTheme.typography.bodySmall
                     )
                     OutlinedTextField(
@@ -1960,13 +1680,13 @@ fun CncReportApp(
                         modifier = Modifier.fillMaxWidth()
                     )
                     if (pinError) {
-                        Text("Неверный PIN-код или ошибка входа", color = CncColors.ErrorRed, style = MaterialTheme.typography.bodySmall)
+                        Text("Неверный PIN-код или ошибка входа", color = CorvettePalette.BadgeRed, style = MaterialTheme.typography.bodySmall)
                     }
                 }
             },
             confirmButton = {
                 Button(
-                    colors = ButtonDefaults.buttonColors(containerColor = currentTheme.mintAccent),
+                    colors = ButtonDefaults.buttonColors(containerColor = CorvettePalette.AmberGold),
                     enabled = !isSigningIn,
                     onClick = {
                         if (pinInput == BRIGADIER_PIN) {
@@ -1994,7 +1714,7 @@ fun CncReportApp(
                         }
                     }
                 ) {
-                    Text(if (isSigningIn) "Вход..." else "Войти", color = currentTheme.topBarBg, fontWeight = FontWeight.Bold)
+                    Text(if (isSigningIn) "Вход..." else "Войти", color = Color.Black, fontWeight = FontWeight.Bold)
                 }
             },
             dismissButton = {
@@ -2002,7 +1722,7 @@ fun CncReportApp(
                     enabled = !isSigningIn,
                     onClick = { showPinDialog = false }
                 ) {
-                    Text("Отмена", color = currentTheme.textSecondary)
+                    Text("Отмена", color = CorvettePalette.TextSecondary)
                 }
             }
         )
@@ -2011,19 +1731,19 @@ fun CncReportApp(
     shiftPendingDelete?.let { entry ->
         AlertDialog(
             onDismissRequest = { shiftPendingDelete = null },
-            containerColor = currentTheme.cardSurface,
+            containerColor = CorvettePalette.CardBg,
             title = {
-                Text("Удалить смену?", color = currentTheme.textPrimary, fontWeight = FontWeight.Bold)
+                Text("Удалить смену?", color = CorvettePalette.TextPrimary, fontWeight = FontWeight.Bold)
             },
             text = {
                 Text(
                     text = "Удалить запись (${entry.linkNumber} звено) за ${entry.dateLabel} (${entry.itemsSummary})?",
-                    color = currentTheme.textSecondary
+                    color = CorvettePalette.TextSecondary
                 )
             },
             confirmButton = {
                 Button(
-                    colors = ButtonDefaults.buttonColors(containerColor = CncColors.ErrorRed),
+                    colors = ButtonDefaults.buttonColors(containerColor = CorvettePalette.BadgeRed),
                     onClick = {
                         scope.launch {
                             val result = repository.deleteShiftEntry(entry.id)
@@ -2040,7 +1760,7 @@ fun CncReportApp(
             },
             dismissButton = {
                 TextButton(onClick = { shiftPendingDelete = null }) {
-                    Text("Отмена", color = currentTheme.textSecondary)
+                    Text("Отмена", color = CorvettePalette.TextSecondary)
                 }
             }
         )
@@ -2049,19 +1769,19 @@ fun CncReportApp(
     if (showClearMonthConfirm && isBrigadierMode) {
         AlertDialog(
             onDismissRequest = { showClearMonthConfirm = false },
-            containerColor = currentTheme.cardSurface,
+            containerColor = CorvettePalette.CardBg,
             title = {
-                Text("Закрыть и очистить месяц?", color = currentTheme.textPrimary, fontWeight = FontWeight.Bold)
+                Text("Закрыть и очистить месяц?", color = CorvettePalette.TextPrimary, fontWeight = FontWeight.Bold)
             },
             text = {
                 Text(
                     text = "Все ${monthEntries.size} записей смен за $currentMonthTitle будут удалены. База деталей сохранится.",
-                    color = currentTheme.textSecondary
+                    color = CorvettePalette.TextSecondary
                 )
             },
             confirmButton = {
                 Button(
-                    colors = ButtonDefaults.buttonColors(containerColor = CncColors.ErrorRed),
+                    colors = ButtonDefaults.buttonColors(containerColor = CorvettePalette.BadgeRed),
                     onClick = {
                         scope.launch {
                             val result = repository.clearMonthEntries(monthEntries)
@@ -2078,7 +1798,7 @@ fun CncReportApp(
             },
             dismissButton = {
                 TextButton(onClick = { showClearMonthConfirm = false }) {
-                    Text("Отмена", color = currentTheme.textSecondary)
+                    Text("Отмена", color = CorvettePalette.TextSecondary)
                 }
             }
         )
@@ -2087,19 +1807,19 @@ fun CncReportApp(
     partPendingDelete?.let { partToDelete ->
         AlertDialog(
             onDismissRequest = { partPendingDelete = null },
-            containerColor = currentTheme.cardSurface,
+            containerColor = CorvettePalette.CardBg,
             title = {
-                Text("Удалить деталь из базы?", color = currentTheme.textPrimary, fontWeight = FontWeight.Bold)
+                Text("Удалить деталь из базы?", color = CorvettePalette.TextPrimary, fontWeight = FontWeight.Bold)
             },
             text = {
                 Text(
                     text = "Деталь «${partToDelete.name}» будет удалена из общей базы.",
-                    color = currentTheme.textSecondary
+                    color = CorvettePalette.TextSecondary
                 )
             },
             confirmButton = {
                 Button(
-                    colors = ButtonDefaults.buttonColors(containerColor = CncColors.ErrorRed),
+                    colors = ButtonDefaults.buttonColors(containerColor = CorvettePalette.BadgeRed),
                     onClick = {
                         scope.launch {
                             val result = repository.deletePart(partToDelete.id)
@@ -2116,7 +1836,7 @@ fun CncReportApp(
             },
             dismissButton = {
                 TextButton(onClick = { partPendingDelete = null }) {
-                    Text("Отмена", color = currentTheme.textSecondary)
+                    Text("Отмена", color = CorvettePalette.TextSecondary)
                 }
             }
         )
@@ -2312,7 +2032,6 @@ private fun buildBrigadierMonthlyReportText(
 
 @Composable
 private fun BrigadierMonthlyReportDialog(
-    theme: AppThemePreset,
     appTitle: String,
     monthTitle: String,
     monthEntries: List<ShiftEntry>,
@@ -2327,19 +2046,19 @@ private fun BrigadierMonthlyReportDialog(
 
     AlertDialog(
         onDismissRequest = onDismiss,
-        containerColor = theme.cardSurface,
+        containerColor = CorvettePalette.CardBg,
         shape = RoundedCornerShape(20.dp),
         title = {
             Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
                 Text(
                     text = "Отчёт за месяц",
-                    color = theme.textPrimary,
+                    color = CorvettePalette.TextPrimary,
                     fontWeight = FontWeight.ExtraBold,
                     fontSize = 19.sp
                 )
                 Text(
                     text = "$monthTitle • ${monthEntries.size} смен • ${String.format(Locale.US, "%.1f", stats.totalNormHours)} н/ч",
-                    color = theme.textSecondary,
+                    color = CorvettePalette.TextSecondary,
                     fontSize = 12.sp,
                     fontWeight = FontWeight.Normal
                 )
@@ -2358,17 +2077,15 @@ private fun BrigadierMonthlyReportDialog(
                     horizontalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
                     ReportMetricTile(
-                        theme = theme,
                         title = "Детали",
                         value = "${formatNumberSmart(stats.totalPieces)} шт",
-                        valueColor = theme.mintAccent,
+                        valueColor = CorvettePalette.ElectricBlueBright,
                         modifier = Modifier.weight(1f)
                     )
                     ReportMetricTile(
-                        theme = theme,
                         title = "Наладки",
                         value = formatNumberSmart(stats.totalSetups),
-                        valueColor = theme.peachAccent,
+                        valueColor = CorvettePalette.AmberGoldLight,
                         modifier = Modifier.weight(1f)
                     )
                 }
@@ -2378,18 +2095,16 @@ private fun BrigadierMonthlyReportDialog(
                     horizontalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
                     ReportMetricTile(
-                        theme = theme,
                         title = "Всего (шт + нал)",
                         value = formatNumberSmart(stats.totalCombined),
-                        valueColor = theme.mintAccent,
+                        valueColor = CorvettePalette.AmberGold,
                         highlightBorder = true,
                         modifier = Modifier.weight(1f)
                     )
                     ReportMetricTile(
-                        theme = theme,
                         title = "Время ремонта",
                         value = formatHoursMinutes(stats.repairMinutes),
-                        valueColor = theme.peachAccent,
+                        valueColor = CorvettePalette.AmberGoldLight,
                         modifier = Modifier.weight(1f)
                     )
                 }
@@ -2404,13 +2119,13 @@ private fun BrigadierMonthlyReportDialog(
                     ) {
                         Text(
                             text = "По деталям (${stats.perPartList.size})",
-                            color = theme.textPrimary,
+                            color = CorvettePalette.TextPrimary,
                             fontWeight = FontWeight.Bold,
                             style = MaterialTheme.typography.labelLarge
                         )
                         Text(
                             text = "шт  ·  нал  ·  итого",
-                            color = theme.textSecondary,
+                            color = CorvettePalette.TextSecondary,
                             style = MaterialTheme.typography.labelSmall
                         )
                     }
@@ -2420,8 +2135,8 @@ private fun BrigadierMonthlyReportDialog(
                             Surface(
                                 modifier = Modifier.fillMaxWidth(),
                                 shape = RoundedCornerShape(12.dp),
-                                color = theme.topBarBg.copy(alpha = 0.75f),
-                                border = BorderStroke(1.dp, theme.dividerColor)
+                                color = CorvettePalette.DeepBgBottom,
+                                border = BorderStroke(1.dp, CorvettePalette.BorderSubtle)
                             ) {
                                 Column(
                                     modifier = Modifier.padding(horizontal = 10.dp, vertical = 8.dp),
@@ -2429,7 +2144,7 @@ private fun BrigadierMonthlyReportDialog(
                                 ) {
                                     Text(
                                         text = "${index + 1}. ${partRow.partName}",
-                                        color = theme.textPrimary,
+                                        color = CorvettePalette.TextPrimary,
                                         fontWeight = FontWeight.SemiBold,
                                         style = MaterialTheme.typography.bodySmall
                                     )
@@ -2440,23 +2155,23 @@ private fun BrigadierMonthlyReportDialog(
                                     ) {
                                         Text(
                                             text = "${formatNumberSmart(partRow.pieces)} шт",
-                                            color = theme.mintAccent,
+                                            color = CorvettePalette.ElectricBlueBright,
                                             fontWeight = FontWeight.Bold,
                                             style = MaterialTheme.typography.labelMedium
                                         )
                                         Text(
                                             text = "${formatNumberSmart(partRow.setups)} нал",
-                                            color = theme.peachAccent,
+                                            color = CorvettePalette.AmberGoldLight,
                                             fontWeight = FontWeight.Bold,
                                             style = MaterialTheme.typography.labelMedium
                                         )
                                         Surface(
                                             shape = RoundedCornerShape(6.dp),
-                                            color = theme.mintTintBg
+                                            color = CorvettePalette.AmberCardBg
                                         ) {
                                             Text(
                                                 text = "= ${formatNumberSmart(partRow.total)}",
-                                                color = theme.mintAccent,
+                                                color = CorvettePalette.AmberGold,
                                                 fontWeight = FontWeight.ExtraBold,
                                                 style = MaterialTheme.typography.labelMedium,
                                                 modifier = Modifier.padding(horizontal = 7.dp, vertical = 2.dp)
@@ -2472,18 +2187,18 @@ private fun BrigadierMonthlyReportDialog(
         },
         confirmButton = {
             Button(
-                colors = ButtonDefaults.buttonColors(containerColor = theme.mintAccent),
+                colors = ButtonDefaults.buttonColors(containerColor = CorvettePalette.ElectricBlueBright),
                 onClick = {
                     clipboardManager.setText(AnnotatedString(reportText))
                     Toast.makeText(context, "Отчёт скопирован", Toast.LENGTH_SHORT).show()
                 }
             ) {
-                Text("Копировать", color = theme.topBarBg, fontWeight = FontWeight.Bold)
+                Text("Копировать", color = Color.White, fontWeight = FontWeight.Bold)
             }
         },
         dismissButton = {
             TextButton(onClick = onDismiss) {
-                Text("Закрыть", color = theme.textSecondary)
+                Text("Закрыть", color = CorvettePalette.TextSecondary)
             }
         }
     )
@@ -2491,7 +2206,6 @@ private fun BrigadierMonthlyReportDialog(
 
 @Composable
 private fun ReportMetricTile(
-    theme: AppThemePreset,
     title: String,
     value: String,
     valueColor: Color,
@@ -2501,10 +2215,10 @@ private fun ReportMetricTile(
     Surface(
         modifier = modifier,
         shape = RoundedCornerShape(12.dp),
-        color = if (highlightBorder) theme.mintTintBg else theme.topBarBg.copy(alpha = 0.75f),
+        color = if (highlightBorder) CorvettePalette.AmberCardBg else CorvettePalette.DeepBgBottom,
         border = BorderStroke(
             width = if (highlightBorder) 1.5.dp else 1.dp,
-            color = if (highlightBorder) theme.mintAccent else theme.dividerColor
+            color = if (highlightBorder) CorvettePalette.AmberGold else CorvettePalette.BorderSubtle
         )
     ) {
         Column(
@@ -2513,7 +2227,7 @@ private fun ReportMetricTile(
         ) {
             Text(
                 text = title,
-                color = theme.textSecondary,
+                color = CorvettePalette.TextSecondary,
                 fontSize = 11.sp,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis
