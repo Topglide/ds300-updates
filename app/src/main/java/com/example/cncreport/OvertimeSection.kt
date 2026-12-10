@@ -30,6 +30,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -42,6 +43,8 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
@@ -126,6 +129,19 @@ fun calculateDoubleOvertimeHourlyRate(salary: Double): Double {
 }
 
 @Composable
+private fun overtimeFieldColors() = OutlinedTextFieldDefaults.colors(
+    focusedTextColor = CorvettePalette.TextPrimary,
+    unfocusedTextColor = CorvettePalette.TextPrimary,
+    focusedContainerColor = CorvettePalette.CardBg,
+    unfocusedContainerColor = CorvettePalette.CardBg,
+    focusedBorderColor = CorvettePalette.ElectricBlueBright,
+    unfocusedBorderColor = CorvettePalette.BorderSubtle,
+    focusedLabelColor = CorvettePalette.ElectricBlueBright,
+    unfocusedLabelColor = CorvettePalette.TextSecondary,
+    cursorColor = CorvettePalette.AmberGoldLight
+)
+
+@Composable
 fun OvertimeDialog(
     theme: AppThemePreset,
     currentMonthKey: String,
@@ -171,16 +187,19 @@ fun OvertimeDialog(
         properties = DialogProperties(usePlatformDefaultWidth = false)
     ) {
         Surface(
-            modifier = Modifier
-                .fillMaxSize()
-                .background(theme.backgroundGradient)
-                .statusBarsPadding()
-                .navigationBarsPadding(),
-            color = theme.topBarBg
+            modifier = Modifier.fillMaxSize(),
+            color = CorvettePalette.DeepBgBottom
         ) {
             Column(
                 modifier = Modifier
                     .fillMaxSize()
+                    .background(
+                        Brush.verticalGradient(
+                            listOf(CorvettePalette.DeepBgTop, CorvettePalette.DeepBgBottom)
+                        )
+                    )
+                    .statusBarsPadding()
+                    .navigationBarsPadding()
                     .padding(14.dp),
                 verticalArrangement = Arrangement.spacedBy(10.dp)
             ) {
@@ -196,12 +215,12 @@ fun OvertimeDialog(
                         Icon(
                             imageVector = Icons.AutoMirrored.Filled.ArrowBack,
                             contentDescription = "Назад",
-                            tint = theme.mintAccent
+                            tint = CorvettePalette.ElectricBlueBright
                         )
                     }
                     Text(
                         text = "Подработки • $currentMonthTitle",
-                        color = theme.textPrimary,
+                        color = CorvettePalette.TextPrimary,
                         fontWeight = FontWeight.ExtraBold,
                         fontSize = 18.sp,
                         maxLines = 1,
@@ -209,7 +228,11 @@ fun OvertimeDialog(
                         modifier = Modifier.weight(1f)
                     )
                     TextButton(onClick = onDismiss) {
-                        Text("Готово", color = theme.mintAccent, fontWeight = FontWeight.Bold)
+                        Text(
+                            text = "Готово",
+                            color = CorvettePalette.AmberGoldLight,
+                            fontWeight = FontWeight.Bold
+                        )
                     }
                 }
 
@@ -233,15 +256,16 @@ fun OvertimeDialog(
                         label = { Text("Оклад (₽) — сохраняется") },
                         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
                         singleLine = true,
-                        shape = RoundedCornerShape(12.dp),
+                        shape = RoundedCornerShape(14.dp),
+                        colors = overtimeFieldColors(),
                         modifier = Modifier.fillMaxWidth()
                     )
 
                     Surface(
                         modifier = Modifier.fillMaxWidth(),
-                        shape = RoundedCornerShape(12.dp),
-                        color = theme.cardSurface,
-                        border = BorderStroke(1.dp, theme.dividerColor)
+                        shape = RoundedCornerShape(14.dp),
+                        color = CorvettePalette.CardBg,
+                        border = BorderStroke(1.dp, CorvettePalette.BorderSubtle)
                     ) {
                         Column(
                             modifier = Modifier.padding(12.dp),
@@ -249,19 +273,19 @@ fun OvertimeDialog(
                         ) {
                             Text(
                                 text = "Обычный час: ${String.format(Locale.US, "%.2f", baseHourRate)} ₽ (оклад / 15 / 11.25)",
-                                color = theme.textSecondary,
+                                color = CorvettePalette.TextSecondary,
                                 fontSize = 12.sp
                             )
                             Text(
                                 text = "Час подработки (×2): ${String.format(Locale.US, "%.2f", doubleHourRate)} ₽",
-                                color = theme.mintAccent,
+                                color = CorvettePalette.AmberGoldLight,
                                 fontWeight = FontWeight.Bold,
                                 fontSize = 14.sp
                             )
                         }
                     }
 
-                    HorizontalDivider(color = theme.dividerColor)
+                    HorizontalDivider(color = CorvettePalette.DividerSubtle)
 
                     Row(
                         modifier = Modifier.fillMaxWidth(),
@@ -273,7 +297,8 @@ fun OvertimeDialog(
                             label = { Text("Дата") },
                             placeholder = { Text(defaultDateLabel) },
                             singleLine = true,
-                            shape = RoundedCornerShape(12.dp),
+                            shape = RoundedCornerShape(14.dp),
+                            colors = overtimeFieldColors(),
                             modifier = Modifier.weight(1f)
                         )
                         OutlinedTextField(
@@ -285,7 +310,8 @@ fun OvertimeDialog(
                             placeholder = { Text("4.0") },
                             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
                             singleLine = true,
-                            shape = RoundedCornerShape(12.dp),
+                            shape = RoundedCornerShape(14.dp),
+                            colors = overtimeFieldColors(),
                             modifier = Modifier.weight(1f)
                         )
                     }
@@ -295,14 +321,23 @@ fun OvertimeDialog(
                         onValueChange = { noteInput = it },
                         label = { Text("Комментарий (выходной, за кого и т.д.)") },
                         singleLine = true,
-                        shape = RoundedCornerShape(12.dp),
+                        shape = RoundedCornerShape(14.dp),
+                        colors = overtimeFieldColors(),
                         modifier = Modifier.fillMaxWidth()
                     )
 
                     Button(
-                        colors = ButtonDefaults.buttonColors(containerColor = theme.mintAccent),
+                        colors = ButtonDefaults.buttonColors(
+                            containerColor = CorvettePalette.AmberGold,
+                            contentColor = Color.Black,
+                            disabledContainerColor = CorvettePalette.CardBgElevated,
+                            disabledContentColor = CorvettePalette.TextMuted
+                        ),
+                        shape = RoundedCornerShape(14.dp),
                         enabled = parsedNewHours > 0.0,
-                        modifier = Modifier.fillMaxWidth(),
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(48.dp),
                         onClick = {
                             val entry = OvertimeEntry(
                                 id = "${System.currentTimeMillis()}_${allEntries.size}",
@@ -320,11 +355,11 @@ fun OvertimeDialog(
                         Icon(
                             imageVector = Icons.Default.Add,
                             contentDescription = null,
-                            tint = theme.topBarBg
+                            tint = Color.Black
                         )
                         Text(
                             text = "Добавить подработку",
-                            color = theme.topBarBg,
+                            color = Color.Black,
                             fontWeight = FontWeight.Bold,
                             modifier = Modifier.padding(start = 6.dp)
                         )
@@ -342,9 +377,9 @@ fun OvertimeDialog(
                                 val itemSum = item.hours * doubleHourRate
                                 Surface(
                                     modifier = Modifier.fillMaxWidth(),
-                                    shape = RoundedCornerShape(10.dp),
-                                    color = theme.cardSurface,
-                                    border = BorderStroke(1.dp, theme.dividerColor)
+                                    shape = RoundedCornerShape(12.dp),
+                                    color = CorvettePalette.CardBg,
+                                    border = BorderStroke(1.dp, CorvettePalette.BorderSubtle)
                                 ) {
                                     Row(
                                         modifier = Modifier
@@ -356,14 +391,14 @@ fun OvertimeDialog(
                                         Column(modifier = Modifier.weight(1f)) {
                                             Text(
                                                 text = "${item.dateLabel} • ${String.format(Locale.US, "%.2f", item.hours).trimEnd('0').trimEnd('.')} ч = ${String.format(Locale.US, "%.0f", itemSum)} ₽",
-                                                color = theme.textPrimary,
+                                                color = CorvettePalette.TextPrimary,
                                                 fontWeight = FontWeight.SemiBold,
                                                 style = MaterialTheme.typography.bodySmall
                                             )
                                             if (item.note.isNotBlank()) {
                                                 Text(
                                                     text = item.note,
-                                                    color = theme.textSecondary,
+                                                    color = CorvettePalette.TextSecondary,
                                                     style = MaterialTheme.typography.labelSmall
                                                 )
                                             }
@@ -377,7 +412,7 @@ fun OvertimeDialog(
                                             Icon(
                                                 imageVector = Icons.Default.Delete,
                                                 contentDescription = "Удалить",
-                                                tint = CncColors.ErrorRed
+                                                tint = CorvettePalette.BadgeRed
                                             )
                                         }
                                     }
@@ -388,9 +423,9 @@ fun OvertimeDialog(
 
                     Surface(
                         modifier = Modifier.fillMaxWidth(),
-                        shape = RoundedCornerShape(12.dp),
-                        color = theme.mintTintBg,
-                        border = BorderStroke(1.dp, theme.mintBorder)
+                        shape = RoundedCornerShape(14.dp),
+                        color = CorvettePalette.AmberCardBg,
+                        border = BorderStroke(1.dp, CorvettePalette.AmberGoldDark)
                     ) {
                         Column(
                             modifier = Modifier.padding(12.dp),
@@ -400,10 +435,10 @@ fun OvertimeDialog(
                                 modifier = Modifier.fillMaxWidth(),
                                 horizontalArrangement = Arrangement.SpaceBetween
                             ) {
-                                Text("Часов за месяц:", color = theme.textSecondary, style = MaterialTheme.typography.bodySmall)
+                                Text("Часов за месяц:", color = CorvettePalette.TextSecondary, style = MaterialTheme.typography.bodySmall)
                                 Text(
                                     text = "${String.format(Locale.US, "%.2f", totalMonthHours).trimEnd('0').trimEnd('.')} ч",
-                                    color = theme.textPrimary,
+                                    color = CorvettePalette.TextPrimary,
                                     fontWeight = FontWeight.Bold,
                                     style = MaterialTheme.typography.bodySmall
                                 )
@@ -412,10 +447,10 @@ fun OvertimeDialog(
                                 modifier = Modifier.fillMaxWidth(),
                                 horizontalArrangement = Arrangement.SpaceBetween
                             ) {
-                                Text("К доплате (×2):", color = theme.textPrimary, fontWeight = FontWeight.Bold)
+                                Text("К доплате (×2):", color = CorvettePalette.TextPrimary, fontWeight = FontWeight.Bold)
                                 Text(
                                     text = "${String.format(Locale.US, "%.0f", totalMonthPay)} ₽",
-                                    color = theme.mintAccent,
+                                    color = CorvettePalette.AmberGoldLight,
                                     fontWeight = FontWeight.ExtraBold,
                                     fontSize = 18.sp
                                 )
